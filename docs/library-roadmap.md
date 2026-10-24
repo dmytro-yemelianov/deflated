@@ -150,8 +150,18 @@ checkout when reconstructing that study; it intentionally rejects current code.
    test partition stays reserved for the release decision. Open measurement gaps
    are Linux peak RSS (the v16 method was invalid there) and decoder-only
    linked size.
-4. **Packaging:** verify an external Cargo consumer and publishable package,
-   document API stability and supported targets, and prepare a versioned release
+   The [v17 completion](library-decode-v17-report.md) improves core development
+   paired medians by 11.9% raw / 33.6% gzip on arm64 and 8.0% / 13.1% on x86-64;
+   the x86 accelerator bulk-raw path is approximately unchanged. Small-case
+   and individual-file regressions are reported. Default/all-feature tests,
+   Lean differentials and bounded ARM/x86 fuzzing pass. The
+   [reserved-test protocol](library-release-preregistration.md) fixes the next
+   independent evaluation before test-body acquisition. Linux peak RSS now
+   uses tested direct-child accounting rather than the v16 fork artifact.
+4. **Packaging:** external consumers of both extracted library archives and a
+   separate `no_std` core consumer now pass. The accelerator declares a registry
+   version for its core dependency. Nothing has been published. Document
+   API stability and supported targets, and prepare a versioned release
    only after the correctness and performance contract is satisfied.
 
 Streaming, C ABI, preset dictionaries, zlib framing and new compression

@@ -5,6 +5,12 @@ uses `no_std` + `alloc`, has no runtime dependencies and forbids unsafe code.
 Rust 1.88 or later is required. Version 0.1 is under active development; the
 current focus is decompression speed and reusable buffer APIs.
 
+The 0.1 API is provisional: keep the dependency on a compatible 0.1 release
+and review release notes before upgrading. The library is tested on macOS
+arm64 and Linux x86-64 with Rust 1.88. Other targets need `alloc` and have
+not completed the same correctness/performance evaluation. Competitive speed
+is a release goal; it is not a promise for every target or input.
+
 ```rust
 use deflate_core::{deflate, inflate_into, Error};
 
@@ -82,4 +88,5 @@ this API reuses allocations, not compressed input or previous output as a
 cache/dictionary. Errors leave output empty and do not require a reset before
 the next independent call. Memory limits bound decoded length, not retained
 capacity; release the buffers or drop the decoder when retention is undesirable.
-Gzip optional header fields may still allocate per member. This is not streaming.
+Gzip header scanning does not construct owned metadata; decoding members can
+still allocate scratch storage. This is not streaming.

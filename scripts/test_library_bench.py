@@ -65,7 +65,7 @@ class SummaryTest(unittest.TestCase):
         freeze = {"sources": sources, "binary_sha256": "binary-digest"}
         verify_freeze(freeze, sources, "binary-digest")
         for changed, binary in [(sources, "other"), ({"core.rs": "other"}, "binary-digest"),
-                                ({}, "binary-digest")]:
+                                ({}, "binary-digest"), ({**sources, "new.rs": "new"}, "binary-digest")]:
             with self.assertRaisesRegex(ValueError, "frozen"):
                 verify_freeze(freeze, changed, binary)
 

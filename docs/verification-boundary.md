@@ -278,3 +278,25 @@ extra-field length, long strings and readers positioned past the end. The
 boundary to frame an empty DEFLATE payload, and compares header rejection
 before decoding. Optional gzip headers remain outside the Lean framing model;
 these are finite Rust correspondence checks, not a new refinement proof.
+
+### V17 packed actions, bounded preparation and braided CRC
+
+V17 changes the private action layout so bit 5 is clear and 64-bit wrapping
+shifts can consume an entire entry. Only the low six available-bit counter
+bits determine refill/cursor positions. Existing scalar correspondence tests
+cover exact consumption, errors, partial output, long codes and output limits;
+packed-action tests cover the entry fields and every extra-bit value. This
+representation is not the Lean table and is not covered by its table theorem.
+
+Huffman preparation specializes alphabets of at most `u16::MAX` lengths after
+checking length ranges and Kraft validity. Larger public inputs retain the
+general checked implementation. Random malformed alphabets and generated
+complete trees compare returned errors and ordered symbols with that reference.
+The finite comparison does not prove the specialized Rust implementation.
+
+The portable CRC now braids five eight-byte lanes for long inputs, retaining
+short-input slicing and byte tails. Tests compare against an independent
+bitwise implementation across alignments, braid boundaries and incremental
+updates. This is Rust evidence, not a new Lean CRC theorem or refinement proof.
+Full Lean differentials and bounded ARM/x86 fuzzing pass; the
+[v17 report](library-decode-v17-report.md) records scope and results.

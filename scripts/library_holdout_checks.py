@@ -8,10 +8,10 @@ for gzip, CRC/ISIZE flips). Python zlib is the reference verdict: a mutation is
 must agree: reject (exit status 2, no crash) when zlib rejects, and produce
 exactly zlib's bytes when zlib accepts. Error kinds are not compared.
 
-Peak RSS: one cold decode per decoder for every level-6 packet, measured as
-the child's ru_maxrss through a fresh Python wrapper (bytes on macOS, KiB on
-Linux; normalised to bytes). This is whole-process RSS including the packet
-and output buffers, not decoder-only working memory.
+Peak RSS: one cold decode per decoder for every level-6 packet. Linux uses
+GNU time's direct-child accounting; a Python fork/exec wrapper contaminates
+the worker's peak with the parent's Python image. macOS uses ru_maxrss via
+its spawn path. This is whole-process RSS, including packet/output buffers.
 """
 import argparse
 import hashlib
@@ -21,6 +21,7 @@ import platform
 import random
 import subprocess
 import sys
+import tempfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +74,12 @@ def worker_command(binary, codec, frame, packet, output, expected):
 
 
 def peak_rss(command):
+    if platform.system() == "Linux":
+        with tempfile.TemporaryDirectory(prefix="deflated-rss-") as directory:
+            stats = Path(directory) / "rss"
+            result = subprocess.run(["/usr/bin/time", "-q", "-f", "%M", "-o", str(stats),
+                                     "--", *command], capture_output=True)
+            return result.returncode, int(stats.read_text().strip()) * 1024
     wrapper = ("import resource,subprocess,sys;"
                "r=subprocess.run(sys.argv[1:],capture_output=True);"
                "print(r.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)")
@@ -129,6 +136,8 @@ def main():
                 malformed.append(row)
     disagreements = [r for r in malformed if not all(d["agrees"] for d in r["decoders"].values())]
     result = {"host": platform.platform(), "machine": platform.machine(), "seed": SEED, "flips": FLIPS,
+              "peak_rss_method": "GNU time direct child (%M, KiB)" if platform.system() == "Linux"
+                                 else "spawned worker ru_maxrss (bytes)",
               "corpus_manifest_sha256": sha(args.corpus.read_bytes()),
               "decoders": {name: {"path": str(path), "sha256": sha(path.read_bytes())} for name, path, _ in decoders},
               "malformed_rows": len(malformed), "zlib_accepts": sum(r["zlib"] == "accept" for r in malformed),

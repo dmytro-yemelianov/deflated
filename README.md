@@ -5,9 +5,16 @@ single-entry ZIP framing in Rust. The portable core has zero runtime
 dependencies; an optional accelerated crate supplies optimized backends. An
 executable Lean 4 model describes the core semantics.
 
-**Status: active library development (2026-10-14).** Work has resumed with
+**Status: active library development (2026-10-24).** Work has resumed with
 whole-buffer DEFLATE/GZIP decompression and a usable Rust API as the first
-priority. Direct performance references are zlib-ng and libdeflate. See the
+priority. Direct performance references are zlib-ng and libdeflate. The latest
+[v17 development report](docs/library-decode-v17-report.md) records packed
+actions, cheaper table preparation and braided portable CRC: core paired
+medians improve 11.9% raw / 33.6% gzip on arm64 and 8.0% / 13.1% on x86-64.
+Some tiny calls and x86 accelerator cases regress. The
+[v16 independent holdout](docs/library-decode-v16-holdout-report.md) remains a
+failed release gate; a [reserved-test protocol](docs/library-release-preregistration.md)
+defines the final evaluation. See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The
 [reusable decoder report](docs/library-decode-v5-report.md) covers `Decompressor`,
@@ -24,7 +31,7 @@ separates small-distance copies: another 4% raw and 3.4% gzip on the six-file
 arm64 development pool. Raw decoding exceeds the pinned zlib-ng build by about
 11%; libdeflate remains about 37% faster raw. Native gzip decoding remains ahead,
 and individual packets and tiny gzip calls can regress.
-The latest [v10 report](docs/library-decode-v10-report.md) removes discarded
+The [v10 report](docs/library-decode-v10-report.md) removes discarded
 gzip header metadata and unnecessary header CRC work: short gzip latency falls
 about 28–35%, with larger gains on optional headers. Large-buffer throughput
 does not improve; paired raw results regress about 1%. The subsequent

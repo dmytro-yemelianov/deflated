@@ -19,8 +19,13 @@ fn decompress(gzip_bytes: &[u8]) -> Result<Vec<u8>, deflate_accel::Error> {
 
 Use this crate when the target binary accepts the extra runtime dependency.
 Applications that need a dependency-free build can keep using `deflate-core`.
-Both paths validate GZIP member checksums and sizes; the adapter changes only
-the CRC-32 implementation.
+Both paths validate GZIP member checksums and sizes. The adapter changes the
+CRC-32 backend and the enabled CPU instructions, preserving decoding semantics.
+
+This 0.1 API is provisional. The evaluated platforms are macOS arm64 and Linux
+x86-64 with Rust 1.88. Keep using `deflate-core` on targets without the standard
+library; this optional crate uses standard-library CPU feature detection on
+x86-64.
 
 ## `unsafe` boundary
 

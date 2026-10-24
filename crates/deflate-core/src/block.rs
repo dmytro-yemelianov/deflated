@@ -53,7 +53,8 @@ pub fn read_stored(r: &mut BitReader, out: &mut Vec<u8>, budget: usize) -> Resul
 }
 
 use crate::decode_table::{
-    CodeTable, DistTable, END, LITERAL, LitTable, PackedTable, TokenTable, is_subtable, match_value,
+    CodeTable, DistTable, END, LITERAL, LitTable, PackedTable, TokenTable, code_bits, is_subtable,
+    match_value, value,
 };
 use crate::huffman::{HuffmanTable, TABLE_BITS};
 use crate::lz77::{
@@ -232,45 +233,60 @@ fn decode_batch<L: TokenTable, D: TokenTable>(
     let Some(bytes) = input.first_chunk::<8>() else {
         return (cursor, 0, false);
     };
+    // A visible bound lets the literal and copy slices below drop their
+    // checks; the caller already guarantees it.
+    let Some(stop) = out.len().checked_sub(264) else {
+        return (cursor, 0, false);
+    };
     // Claim only the first seven bytes so `available` stays below 64 and
-    // the unconditional refill shift is always in range.
+    // the unconditional refill shift is always in range. Only the low six
+    // bits of `available` are meaningful: whole entries are subtracted, as
+    // their bits above the total-bit field never borrow into it.
     let mut next = 7;
     let mut word = u64::from_le_bytes(*bytes) >> offset;
-    let mut available = 56 - offset;
+    let mut available = (56 - offset) as u32;
     let mut entry = lit.lookup(word);
     // Hoisting the input bound leaves the refill without a data-dependent
     // branch. Each iteration consumes fewer bits than one refill supplies.
     let last = input.len().saturating_sub(8);
-    while cursor <= out.len() - 264 && next <= last {
+    while cursor <= stop && next <= last {
         // The logical bit position is next * 8 - available. Refill whole
         // bytes without changing that position, retaining 56..63 bits.
         // Bits above `available` may overlap the next load; they come from
         // those same real input bytes, so OR preserves their values. The
         // preloaded entry used at least L::BITS valid bits and is unchanged.
         let bytes: &[u8; 8] = input[next..][..8].try_into().unwrap();
-        word |= u64::from_le_bytes(*bytes) << available;
-        next += (63 - available) / 8;
+        word |= u64::from_le_bytes(*bytes).wrapping_shl(available);
+        next += 7 - ((available >> 3) & 7) as usize;
         available |= 56;
-        if entry == 0 {
-            break;
-        }
-        let mut bits = (entry & 31) as usize;
         if entry & LITERAL != 0 {
             // The token guard also covers three maximum-width literal codes.
             // One short output slice makes all three stores visibly bounded.
-            for byte in &mut out[cursor..][..3] {
-                *byte = (entry >> 16) as u8;
+            let group = &mut out[cursor..][..3];
+            word = word.wrapping_shr(entry);
+            available = available.wrapping_sub(entry);
+            group[0] = value(entry) as u8;
+            entry = lit.lookup(word);
+            if entry & LITERAL == 0 {
                 cursor += 1;
-                let bits = (entry & 31) as usize;
-                available -= bits;
-                word >>= bits;
-                entry = lit.lookup(word);
-                if entry & LITERAL == 0 {
-                    break;
-                }
+                continue;
             }
+            word = word.wrapping_shr(entry);
+            available = available.wrapping_sub(entry);
+            group[1] = value(entry) as u8;
+            entry = lit.lookup(word);
+            if entry & LITERAL == 0 {
+                cursor += 2;
+                continue;
+            }
+            word = word.wrapping_shr(entry);
+            available = available.wrapping_sub(entry);
+            group[2] = value(entry) as u8;
+            entry = lit.lookup(word);
+            cursor += 3;
             continue;
-        } else if entry & END != 0 {
+        }
+        if entry & END != 0 {
             if L::MAX_BITS > L::BITS && is_subtable(entry) {
                 // A refill just supplied at least 56 bits >= L::MAX_BITS.
                 // The resolved action is dispatched without consuming input.
@@ -280,29 +296,31 @@ fn decode_batch<L: TokenTable, D: TokenTable>(
                 }
                 continue;
             }
-            return (cursor, next * 8 - available + bits - offset, true);
-        } else {
-            let len = match_value(entry, word);
-            let distance_entry = dist.lookup(word >> bits);
-            if distance_entry == 0 {
-                break;
-            }
-            let distance = match_value(distance_entry, word >> bits);
-            bits += (distance_entry & 31) as usize;
-            if distance > cursor {
-                break;
-            }
-            available -= bits;
-            word >>= bits;
-            // Start the next table load before the independent output copy.
-            // This bounded lookup neither reads input nor commits a token.
-            entry = lit.lookup(word);
-            copy_match(out, cursor, distance, len);
-            cursor += len;
-            continue;
+            available = available.wrapping_sub(entry);
+            return (cursor, next * 8 - (available & 63) as usize - offset, true);
         }
+        if entry == 0 {
+            break;
+        }
+        // Dispatch before consuming, so no saved copy of the bit buffer stays
+        // live and a rejected match needs no undo.
+        let len = match_value(entry, word);
+        let rest = word.wrapping_shr(entry);
+        let distance_entry = dist.lookup(rest);
+        let distance = match_value(distance_entry, rest);
+        // A zero (missing or reserved) distance entry yields distance zero.
+        if distance.wrapping_sub(1) >= cursor {
+            break;
+        }
+        word = rest.wrapping_shr(distance_entry);
+        available = available.wrapping_sub(entry).wrapping_sub(distance_entry);
+        // Start the next table load before the independent output copy.
+        // This bounded lookup neither reads input nor commits a token.
+        entry = lit.lookup(word);
+        copy_match(out, cursor, distance, len);
+        cursor += len;
     }
-    (cursor, next * 8 - available - offset, false)
+    (cursor, next * 8 - (available & 63) as usize - offset, false)
 }
 
 // Preconditions are checked by both callers: distance is nonzero and within
@@ -409,7 +427,7 @@ fn decode_huff_tail<L: TokenTable, D: TokenTable>(
                     if out.len() >= limit {
                         return Err(Error::OutputLimitExceeded);
                     }
-                    out.push((entry >> 16) as u8);
+                    out.push(value(entry) as u8);
                     continue;
                 }
                 if entry & END != 0 {
@@ -546,9 +564,9 @@ fn read_dynamic_lengths(
         let (sym, mut ahead) = match r.peek_word() {
             Some(word) if cl.lookup(word) & LITERAL != 0 => {
                 let entry = cl.lookup(word);
-                let bits = (entry >> 5) & 15;
+                let bits = code_bits(entry);
                 r.skip_bits(bits as usize);
-                ((entry >> 16) as u16, Some(word >> bits))
+                (value(entry) as u16, Some(word >> bits))
             }
             _ => (cl.decode_symbol(r)?, None),
         };

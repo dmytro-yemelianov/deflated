@@ -8,6 +8,7 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 authors = ["Yemelianov Dmytro"]
+repository = "https://github.com/dmytro-yemelianov/deflated"
 
 [profile.release]
 opt-level = 3

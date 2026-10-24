@@ -46,6 +46,11 @@ jobs:
           cargo test --workspace
           cargo test --workspace --all-features
           python3 scripts/test_library_bench.py
+          python3 scripts/test_v17_receipt.py
+          python3 scripts/test_library_release.py
+          python3 scripts/archive_v17_libdeflate_gap.py --check
+          python3 scripts/test_library_holdout_checks.py
+          python3 scripts/check_library_packages.py --out target/library-package-check
           python3 scripts/tuning_report.py --check
           python3 scripts/test_encoder_tools.py
           python3 scripts/test_encoder_parse.py
