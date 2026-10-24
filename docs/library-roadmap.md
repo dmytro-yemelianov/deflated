@@ -137,6 +137,10 @@ checkout when reconstructing that study; it intentionally rejects current code.
    Each change must
    preserve exact errors/limits or document an approved
    contract change. Keep scalar/table correspondence tests and Lean differentials.
+   The [v19 x86 screen](library-decode-v19-report.md) rejects paired literal
+   actions, an explicit pair branch, short-length extraction and short-copy
+   exits. Some variants retire fewer instructions but add branch misses and
+   fail the raw timing gate. Production remains the v18 implementation.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory

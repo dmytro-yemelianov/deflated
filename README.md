@@ -7,7 +7,7 @@ executable Lean 4 model describes the core semantics.
 
 **Status: active library development (2026-10-24).** Work has resumed with
 whole-buffer DEFLATE/GZIP decompression and a usable Rust API as the first
-priority. Direct performance references are zlib-ng and libdeflate. The latest
+priority. Direct performance references are zlib-ng and libdeflate. The latest retained
 [v18 development report](docs/library-decode-v18-report.md) caches dynamic-header
 lookahead: small-input core paired medians improve 6.4% raw / 6.3% gzip on arm64
 and 3.0% / 3.5% on x86-64. A new frozen
@@ -16,6 +16,8 @@ observations and no correctness disagreements. Seven of 64 cells meet the
 both-reference criterion, all on arm64: fresh tiny inputs and selected small/raw
 contexts. X86, bulk, larger gzip inputs and tiny reuse retain documented gaps. Packages and
 external consumers are checked; nothing has been published.
+The [v19 x86 screen](docs/library-decode-v19-report.md) rejects four hot-loop
+candidates and retains the v18 decoder unchanged.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The
