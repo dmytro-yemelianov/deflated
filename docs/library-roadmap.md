@@ -164,11 +164,21 @@ checkout when reconstructing that study; it intentionally rejects current code.
    The test partition is now spent; subsequent tuning needs new independent
    release data. Remaining algorithmic targets are small dynamic-table setup
    and the x86 bulk loop, including multi-literal actions.
+   The [v18 header cache](library-decode-v18-report.md) improves small core
+   development medians by 6.4% raw / 6.3% gzip on arm64 and 3.0% / 3.5% on
+   x86-64. Smaller roots and wider copies failed their screens and were removed.
+   A [new independent evaluation](library-decode-v18-independent.md) freezes
+   `ae416b9` before acquiring twelve new upstream bodies. Seven of 64 cells
+   meet the unchanged both-reference rule, all on arm64: four fresh tiny cells
+   and three small/raw cells. All 36,000 observations, 2,700 malformed mutations,
+   RSS and size checks pass. The small/raw confidence margins are narrow;
+   x86, bulk, larger gzip inputs and tiny reuse gaps remain. This new corpus is now spent.
 4. **Packaging:** external consumers of both extracted library archives and a
    separate `no_std` core consumer now pass. The accelerator declares a registry
    version for its core dependency. API maturity and evaluated targets are
-   documented. Nothing has been published: the performance release gate remains
-   unmet, even though package preparation and correctness checks pass.
+   documented. Nothing has been published. The performance criterion now has
+   independent support only for the declared v18 arm64 cells; broader
+   competitiveness remains open.
 
 Streaming, C ABI, preset dictionaries, zlib framing and new compression
 algorithms are separate follow-up scopes. A gzip convenience API does not imply

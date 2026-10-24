@@ -66,6 +66,8 @@ def validate(receipt):
     checks = receipt["checks"]
     if len(checks["arm64_fuzz_runs"]) != 10 or checks["x86_accel_fuzz_runs"] < 1:
         raise ValueError("bounded fuzz runs incomplete")
+    if checks["packaging"]["status"] != "archive consumers passed; nothing published":
+        raise ValueError("archive consumers failed")
 
 
 def main():
@@ -95,6 +97,7 @@ def main():
                        "logs": {p.name: p.read_text() for p in sorted(args.root.glob("*.log"))},
                        "arm64_fuzz_runs": [int(n) for n in re.findall(r"^Done (\d+) runs", (args.root / "fuzz.log").read_text(), re.M)],
                        "x86_accel_fuzz_runs": int(re.search(r"^Done (\d+) runs", (args.root / "x86-fuzz.log").read_text(), re.M)[1]),
+                       "packaging": json.loads((args.root / "package-check/receipt.json").read_text()),
                    }}
         for p in sorted(args.root.glob("**/report.json")):
             if any(part.startswith("final-") for part in p.relative_to(args.root).parts):

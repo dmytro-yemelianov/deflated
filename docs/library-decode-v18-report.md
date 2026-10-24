@@ -51,6 +51,11 @@ paired median by +0.84%, but pooled throughput by -0.17%; gzip paired was
 binary hashes and complete observations are retained in the development
 receipt. Neither was screened on x86 after failing ARM.
 
+`library_v18_roots.py` is the historical experiment driver. To reproduce that
+screen, apply a stored root patch to a clean `e709816` checkout first, then
+copy the driver and restore the declared baseline/native-worker/corpus paths.
+The retained v18 source deliberately has no experimental `SmallLitTable` alias.
+
 Multi-literal bulk actions remain deferred. They require separate table-format
 and constructor-cost work; this iteration promotes only the isolated header
 change. The bulk gap against libdeflate is not resolved by these small gains.
@@ -64,15 +69,20 @@ truncation and padded input, alongside the existing state/random-header tests.
 
 `make test` passes the Lean/standard-axiom gates, 20,197 three-oracle
 differential streams and 1,654 framing checks. The 231 default and 235
-all-feature Rust tests, format and all-feature clippy pass. Bounded ARM fuzzing
-is running; x86 accelerator fuzzing completed 278,725 inputs without a finding.
-The complete receipt is retained after validation finishes. Independent
-timings must wait for all bounded fuzz targets to pass.
+all-feature Rust tests, format and all-feature clippy pass. All ten bounded ARM
+fuzz targets (45,159,803 inputs) and x86 accelerator fuzzing (278,725 inputs) finished without a
+finding before independent timing began. The two-host development receipt
+retains complete observations, counter screens, sources, rejected patches,
+validation logs and package-consumer results.
 
 The previous validation and test partitions are spent. The new
 [preregistration](library-decode-v18-independent-preregistration.md) fixes
 twelve upstream bodies from metadata only, plus prefixes and concatenation.
-The unchanged both-reference gate determines any later release claim.
+Candidate `ae416b9` and four workers on each architecture were frozen before
+the new bodies were fetched. The [independent result](library-decode-v18-independent.md)
+meets the unchanged both-reference rule in seven of 64 cells, all on arm64:
+four fresh tiny cells and three small/raw cells. No x86, medium or large cell
+qualifies. The new corpus is now spent; this does not establish general C parity.
 
 ```sh
 python3 scripts/archive_library_development.py --check

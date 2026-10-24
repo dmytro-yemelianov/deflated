@@ -50,6 +50,8 @@ jobs:
           python3 scripts/test_library_release.py
           python3 scripts/archive_library_release.py --check
           python3 scripts/archive_v17_libdeflate_gap.py --check
+          python3 scripts/archive_library_development.py --check
+          python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
           python3 scripts/test_library_holdout_checks.py
           python3 scripts/check_library_packages.py --out target/library-package-check
           python3 scripts/tuning_report.py --check

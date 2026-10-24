@@ -301,3 +301,19 @@ bitwise implementation across alignments, braid boundaries and incremental
 updates. This is Rust evidence, not a new Lean CRC theorem or refinement proof.
 Full Lean differentials and bounded ARM/x86 fuzzing pass; the
 [v17 report](library-decode-v17-report.md) records scope and results.
+
+### V18 dynamic-header lookahead reuse
+
+The code-length parser retains at least fourteen real lookahead bits before
+using a packed symbol and its repeat extras. An eight-byte peek supplies a
+conservative 57 bits at every in-byte offset. Each code and extra field still
+commits separately; short input and lookup misses use the scalar reader.
+The cache is local to one header and does not survive errors or reuse calls.
+
+Exact result/cursor tests cover a maximum fourteen-bit repeat at the cache
+boundary, all bit offsets and byte truncations, alongside existing valid and
+random malformed headers. The 20,197 three-oracle streams, 1,654 framing checks,
+45,159,803 bounded ARM fuzz inputs across ten targets and 278,725 x86
+accelerator fuzz inputs pass. These remain finite Rust checks; no new Lean
+refinement theorem covers the cache. The [v18 report](library-decode-v18-report.md)
+separates training results from the new frozen independent evaluation.
