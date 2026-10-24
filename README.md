@@ -18,6 +18,8 @@ contexts. X86, bulk, larger gzip inputs and tiny reuse retain documented gaps. P
 external consumers are checked; nothing has been published.
 The [v19 x86 screen](docs/library-decode-v19-report.md) rejects four hot-loop
 candidates and retains the v18 decoder unchanged.
+The [v20 current profile](docs/library-decode-v20-report.md) records stock/line
+build differences, history-copy misses and two rejected distance-path changes.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

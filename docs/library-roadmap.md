@@ -141,6 +141,12 @@ checkout when reconstructing that study; it intentionally rejects current code.
    actions, an explicit pair branch, short-length extraction and short-copy
    exits. Some variants retire fewer instructions but add branch misses and
    fail the raw timing gate. Production remains the v18 implementation.
+   The [v20 current profile](library-decode-v20-report.md) samples stock and
+   line-table v18 workers separately. Most L1-miss samples now land in history
+   copying; literal/match exits dominate branch misses. Precomputed distance
+   masks and a borrowed distance root shorten local work but miss the raw
+   promotion threshold. Production remains v18; subsequent work needs to
+   address these memory and control dependencies together.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory
