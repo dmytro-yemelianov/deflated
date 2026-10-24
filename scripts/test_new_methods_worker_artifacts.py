@@ -31,8 +31,17 @@ def main():
     assert nv["binary_sha256"] == {row["codec"]: row["binary_sha256"] for row in native["workers"]}
     assert rv["binary_sha256"] == {codec: rust["binaries"][name]["sha256"] for codec, name in
                                     (("core", "core_worker"), ("miniz", "miniz_worker"), ("dsc1", "structured_worker"))}
+    # The closed experiment predates the optional library crate. Its shared
+    # workspace manifest/lock must be checked at the receipt's own revision,
+    # just as its frozen core is checked below, rather than pinning today's
+    # library dependency graph to the historical experiment.
+    receipt_revision = subprocess.check_output(
+        ["git", "log", "-1", "--format=%H", "--", "scripts/reports/new-methods-rust-workers-build.json"],
+        cwd=ROOT, text=True).strip()
     for relative, expected in rust["inputs_sha256"].items():
-        assert hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() == expected, relative
+        content = (subprocess.check_output(["git", "show", f"{receipt_revision}:{relative}"], cwd=ROOT)
+                   if relative in ("Cargo.toml", "Cargo.lock") else (ROOT / relative).read_bytes())
+        assert hashlib.sha256(content).hexdigest() == expected, relative
     for relative, expected in rust["baseline_core_sha256"].items():
         # This receipt describes the frozen b7 control, not today's library.
         # Read its exact committed bytes; never rewrite a historical source pin

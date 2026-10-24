@@ -213,10 +213,11 @@ proof. See [the v5 report](library-decode-v5-report.md).
 
 ### Packed actions and initialized output batches
 
-Whole-buffer APIs now use private packed-action tables with 12/9/7-bit roots
+Whole-buffer APIs now use private packed-action tables with 11/9/7-bit roots
 for literal-length, distance and code-length alphabets. Entries encode the
 action type, base/literal value, symbol index, code length and total consumed
-bits (including extra bits). Misses retain the canonical
+bits (including extra bits). Longer literal/length codes use checked subtables.
+Misses retain the canonical
 walk, including partial consumption on malformed codes; they do not zero-pad
 input. Tests compare all root entries and error cursors against the public
 canonical API, including degenerate, long and reserved codes. This is not the

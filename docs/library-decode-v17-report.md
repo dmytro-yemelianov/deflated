@@ -113,6 +113,8 @@ ratio improves only about 1.4%, consistent with its small overall change.
 - `make fuzz`: all ten targets completed 60-second runs, totaling 43,870,662
   inputs without findings. The x86 BMI2/CRC `accel_gunzip` target completed
   another 988,883 inputs in 301 seconds without findings.
+  The driver was installed with Rust 1.88 (`cargo-fuzz` 0.13.1), then executed
+  with nightly; compiling its locked dependencies with current nightly fails.
 - Fixed malformed-input checks: 216 mutations per host, 55 accepted by Python
   zlib, zero decoder disagreements on either host. Error names are not compared.
 - Linux peak RSS now uses GNU time's direct-child accounting. A regression
@@ -145,6 +147,7 @@ identical A/A workers, packet consistency and recomputed summaries on both
 architectures. Float replay permits only roundoff-level differences between
 Python 3.11 and newer compensated summation.
 
-This development result does not replace the failed v16 holdout. The next step
-is the frozen [reserved-test evaluation](library-release-preregistration.md).
-It decides whether any useful workload meets the existing both-reference rule.
+This development result does not replace an independent release evaluation.
+The subsequent [reserved-test evaluation](library-release-evaluation.md), under
+the [fixed protocol](library-release-preregistration.md), found no qualifying
+workload. Candidate `4ac77c2` remains in development; the test partition is spent.

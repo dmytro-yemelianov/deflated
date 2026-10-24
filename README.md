@@ -12,9 +12,11 @@ priority. Direct performance references are zlib-ng and libdeflate. The latest
 actions, cheaper table preparation and braided portable CRC: core paired
 medians improve 11.9% raw / 33.6% gzip on arm64 and 8.0% / 13.1% on x86-64.
 Some tiny calls and x86 accelerator cases regress. The
-[v16 independent holdout](docs/library-decode-v16-holdout-report.md) remains a
-failed release gate; a [reserved-test protocol](docs/library-release-preregistration.md)
-defines the final evaluation. See the
+[final reserved-test evaluation](docs/library-release-evaluation.md) records
+33,120 observations on both architectures, with no correctness disagreements
+but no workload passing the both-reference performance gate. Packages and
+external consumers are checked; a competitive release remains an open goal.
+See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The
 [reusable decoder report](docs/library-decode-v5-report.md) covers `Decompressor`,

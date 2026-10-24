@@ -147,9 +147,8 @@ checkout when reconstructing that study; it intentionally rejects current code.
    No workload met the both-references rule: libdeflate led every cell.
    `deflate-accel` beat zlib-ng on most arm64 bands, and the portable core beat
    it only on arm64 raw. Malformed-input agreement with zlib was complete. The
-   test partition stays reserved for the release decision. Open measurement gaps
-   are Linux peak RSS (the v16 method was invalid there) and decoder-only
-   linked size.
+   test partition was reserved for the release decision. That study left Linux
+   peak RSS (its method was invalid there) and decoder-only linked size open.
    The [v17 completion](library-decode-v17-report.md) improves core development
    paired medians by 11.9% raw / 33.6% gzip on arm64 and 8.0% / 13.1% on x86-64;
    the x86 accelerator bulk-raw path is approximately unchanged. Small-case
@@ -158,11 +157,18 @@ checkout when reconstructing that study; it intentionally rejects current code.
    [reserved-test protocol](library-release-preregistration.md) fixes the next
    independent evaluation before test-body acquisition. Linux peak RSS now
    uses tested direct-child accounting rather than the v16 fork artifact.
+   The [final reserved-test evaluation](library-release-evaluation.md) freezes
+   `4ac77c2` and completes both contexts on both hosts: 33,120 observations,
+   2,484 malformed mutations without disagreements, corrected RSS and linked
+   decoder increments. No cell meets the both-reference performance rule.
+   The test partition is now spent; subsequent tuning needs new independent
+   release data. Remaining algorithmic targets are small dynamic-table setup
+   and the x86 bulk loop, including multi-literal actions.
 4. **Packaging:** external consumers of both extracted library archives and a
    separate `no_std` core consumer now pass. The accelerator declares a registry
-   version for its core dependency. Nothing has been published. Document
-   API stability and supported targets, and prepare a versioned release
-   only after the correctness and performance contract is satisfied.
+   version for its core dependency. API maturity and evaluated targets are
+   documented. Nothing has been published: the performance release gate remains
+   unmet, even though package preparation and correctness checks pass.
 
 Streaming, C ABI, preset dictionaries, zlib framing and new compression
 algorithms are separate follow-up scopes. A gzip convenience API does not imply

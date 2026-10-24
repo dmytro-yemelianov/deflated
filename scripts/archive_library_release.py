@@ -5,6 +5,7 @@ Receipts retain observations, source/binary freezes and malformed-input
 results, never the acquired third-party source bodies.
 """
 import argparse
+import collections
 import gzip
 import hashlib
 import json
@@ -60,6 +61,15 @@ def verdict(runs, manifest):
 def validate(receipt):
     if set(receipt["runs"]) != {f"{h}-{c}" for h in ("arm64", "x86") for c in ("reuse", "fresh")}:
         raise ValueError("missing final architectures or contexts")
+    if hashlib.sha256(receipt["preregistration"].encode()).hexdigest() != receipt["preregistration_sha256"]:
+        raise ValueError("preregistration hash changed")
+    snapshots = [r["source_sha256"] for r in receipt["runs"].values()]
+    if any(s != snapshots[0] for s in snapshots[1:]):
+        raise ValueError("candidate sources differ across final hosts/contexts")
+    for name, report in receipt["runs"].items():
+        context = "reuse-state-output" if name.endswith("reuse") else "fresh-decoder-only"
+        if report["context"] != context:
+            raise ValueError("final context mislabeled")
     results = verdict(receipt["runs"], receipt["manifest"])
     if not equivalent(results, receipt["analysis"]):
         raise ValueError("final analysis does not reproduce")
@@ -71,6 +81,11 @@ def validate(receipt):
             raise ValueError("correctness failure: final study must stop")
         if len(checks["malformed"]) != checks["malformed_rows"]:
             raise ValueError("incomplete malformed-input evidence")
+        expected = {(c["name"], f): n for c in receipt["manifest"]["cases"] for f, n in (("raw", 26), ("gzip", 28))}
+        if collections.Counter((r["case"], r["frame"]) for r in checks["malformed"]) != expected:
+            raise ValueError("missing malformed cases/framings")
+        if len(checks["memory"]) != len(receipt["manifest"]["cases"]) * 8:
+            raise ValueError("missing final memory measurements")
 
 
 def main():
@@ -93,6 +108,7 @@ def main():
                    "performance_gate_passed": any(c["qualifies"] for r in analysis.values() for c in r["cells"]),
                    "malformed_memory": {h: json.loads((args.root / h / "checks/checks.json").read_text()) for h in ("arm64", "x86")},
                    "size": {h: json.loads((args.root / h / "size/receipt.json").read_text()) for h in ("arm64", "x86")},
+                   "host_metadata": {h: json.loads((args.root / h / "host.json").read_text()) for h in ("arm64", "x86")},
                    "limitations": "Two shared hosts; tiny prefixes and overlapping large cases; results only cover the declared corpus."}
     validate(receipt)
     if not args.check:
