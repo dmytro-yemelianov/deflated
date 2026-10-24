@@ -1,0 +1,168 @@
+{
+  "scope": "metadata-only selection by named path and type; no source body acquired or timed",
+  "sources": [
+    {
+      "id": "vscode",
+      "repository": "microsoft/vscode",
+      "class": "json",
+      "commit": "4ff5ad971b5bc474e5fc6ca8cf2386d30a85d3eb",
+      "path": "package.json",
+      "url": "https://raw.githubusercontent.com/microsoft/vscode/4ff5ad971b5bc474e5fc6ca8cf2386d30a85d3eb/package.json",
+      "download_git_blob_sha1": "854a1ebac4620c422aa0882bb613c212193739b3",
+      "declared_download_bytes": 15770,
+      "license_path": "LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/microsoft/vscode/4ff5ad971b5bc474e5fc6ca8cf2386d30a85d3eb/LICENSE.txt",
+      "license_git_blob_sha1": "0ac28ee234d232ac0691f39cebf95bf6b2a763a5"
+    },
+    {
+      "id": "vite",
+      "repository": "vitejs/vite",
+      "class": "json",
+      "commit": "82e7aa0374a15e1c67594557ab5893c91578f897",
+      "path": "package.json",
+      "url": "https://raw.githubusercontent.com/vitejs/vite/82e7aa0374a15e1c67594557ab5893c91578f897/package.json",
+      "download_git_blob_sha1": "69c53e6fdf0184d5f279dee56130e2b6875fa173",
+      "declared_download_bytes": 2955,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/vitejs/vite/82e7aa0374a15e1c67594557ab5893c91578f897/LICENSE",
+      "license_git_blob_sha1": "b7e97ecb6aa4dd70b3e3a637afa2ae16feb7cd12"
+    },
+    {
+      "id": "svelte",
+      "repository": "sveltejs/svelte",
+      "class": "json",
+      "commit": "356c8766a024d5982c276e898903fadaceaca960",
+      "path": "package.json",
+      "url": "https://raw.githubusercontent.com/sveltejs/svelte/356c8766a024d5982c276e898903fadaceaca960/package.json",
+      "download_git_blob_sha1": "41f93d526ca474f7c487e00b02ce6e940776f16e",
+      "declared_download_bytes": 1881,
+      "license_path": "LICENSE.md",
+      "license_url": "https://raw.githubusercontent.com/sveltejs/svelte/356c8766a024d5982c276e898903fadaceaca960/LICENSE.md",
+      "license_git_blob_sha1": "f872adf738de278e2345516eb1cea30d5451914e"
+    },
+    {
+      "id": "redux",
+      "repository": "reduxjs/redux",
+      "class": "json",
+      "commit": "61ebf8596654cf3c4b197e426e302fcb3c2bc13e",
+      "path": "package.json",
+      "url": "https://raw.githubusercontent.com/reduxjs/redux/61ebf8596654cf3c4b197e426e302fcb3c2bc13e/package.json",
+      "download_git_blob_sha1": "c6f6459363be4670032e0167d0f35bc7ffa8e314",
+      "declared_download_bytes": 2217,
+      "license_path": "LICENSE.md",
+      "license_url": "https://raw.githubusercontent.com/reduxjs/redux/61ebf8596654cf3c4b197e426e302fcb3c2bc13e/LICENSE.md",
+      "license_git_blob_sha1": "55bc8dfbe90cb54a2d6611e97007e5ee026486da"
+    },
+    {
+      "id": "pnpm",
+      "repository": "pnpm/pnpm",
+      "class": "json",
+      "commit": "b7952df48e09b0da62668ea088da5bf1e27ec3f1",
+      "path": "package.json",
+      "url": "https://raw.githubusercontent.com/pnpm/pnpm/b7952df48e09b0da62668ea088da5bf1e27ec3f1/package.json",
+      "download_git_blob_sha1": "c16774a69a7b29c8e102cadeaeea11c0e838b7da",
+      "declared_download_bytes": 5433,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/pnpm/pnpm/b7952df48e09b0da62668ea088da5bf1e27ec3f1/LICENSE",
+      "license_git_blob_sha1": "565d3e85af157e84829fc486d58a199d4b4f4de4"
+    },
+    {
+      "id": "rustfmt",
+      "repository": "rust-lang/rustfmt",
+      "class": "prose",
+      "commit": "ad7516ba22245c40faeae4668cc75d89f2550b92",
+      "path": "README.md",
+      "url": "https://raw.githubusercontent.com/rust-lang/rustfmt/ad7516ba22245c40faeae4668cc75d89f2550b92/README.md",
+      "download_git_blob_sha1": "97796407d54109ab7277b461a9d63522f76620fb",
+      "declared_download_bytes": 10386,
+      "license_path": "LICENSE-MIT",
+      "license_url": "https://raw.githubusercontent.com/rust-lang/rustfmt/ad7516ba22245c40faeae4668cc75d89f2550b92/LICENSE-MIT",
+      "license_git_blob_sha1": "1baa137f605b700051933fb00de4ab5c73977cde"
+    },
+    {
+      "id": "requests",
+      "repository": "psf/requests",
+      "class": "prose",
+      "commit": "611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60",
+      "path": "README.md",
+      "url": "https://raw.githubusercontent.com/psf/requests/611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60/README.md",
+      "download_git_blob_sha1": "4e5c44555c02f127cd0cca2efa8b22716c78ee23",
+      "declared_download_bytes": 2906,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/psf/requests/611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60/LICENSE",
+      "license_git_blob_sha1": "67db8588217f266eb561f75fae738656325deac9"
+    },
+    {
+      "id": "fastapi",
+      "repository": "fastapi/fastapi",
+      "class": "prose",
+      "commit": "7a0a3f0b286c6c865cf4398ea0e957a87b8bffa4",
+      "path": "docs/en/docs/index.md",
+      "url": "https://raw.githubusercontent.com/fastapi/fastapi/7a0a3f0b286c6c865cf4398ea0e957a87b8bffa4/docs/en/docs/index.md",
+      "download_git_blob_sha1": "5701ce866135d73f2a7dced2bc30d865190ed384",
+      "declared_download_bytes": 25185,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/fastapi/fastapi/7a0a3f0b286c6c865cf4398ea0e957a87b8bffa4/LICENSE",
+      "license_git_blob_sha1": "3e92463e6bd522a2a21e5f0a80d8089d6c4be20d"
+    },
+    {
+      "id": "flask",
+      "repository": "pallets/flask",
+      "class": "source",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "path": "src/flask/app.py",
+      "url": "https://raw.githubusercontent.com/pallets/flask/d086db856be187255b8ec61ef409357393020f32/src/flask/app.py",
+      "download_git_blob_sha1": "7685a5f12fc5ecb231699aabb76608ed9fecc96a",
+      "declared_download_bytes": 65299,
+      "license_path": "LICENSE.txt",
+      "license_url": "https://raw.githubusercontent.com/pallets/flask/d086db856be187255b8ec61ef409357393020f32/LICENSE.txt",
+      "license_git_blob_sha1": "9d227a0cc43c3268d15722b763bd94ad298645a1"
+    },
+    {
+      "id": "lato",
+      "repository": "google/fonts",
+      "class": "font",
+      "commit": "e7db6ca603fd4862010383ff17ffd6cc4ffac1c0",
+      "path": "ofl/lato/Lato-Regular.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0/ofl/lato/Lato-Regular.ttf",
+      "download_git_blob_sha1": "0f3d0f837d24834b9b5b0a6b735459c56f5e75c3",
+      "declared_download_bytes": 656568,
+      "license_path": "ofl/lato/OFL.txt",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0/ofl/lato/OFL.txt",
+      "license_git_blob_sha1": "98383e3d835a5c5aea988a74b569193a30dcbcec"
+    },
+    {
+      "id": "pillow-hopper",
+      "repository": "python-pillow/Pillow",
+      "class": "binary",
+      "commit": "69f0a52f0de31e441168a33262dcf05a72ccfe18",
+      "path": "Tests/images/hopper.png",
+      "url": "https://raw.githubusercontent.com/python-pillow/Pillow/69f0a52f0de31e441168a33262dcf05a72ccfe18/Tests/images/hopper.png",
+      "download_git_blob_sha1": "60ac671a26f801acf00e29f9f42561bd4a2a55e2",
+      "declared_download_bytes": 30605,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/python-pillow/Pillow/69f0a52f0de31e441168a33262dcf05a72ccfe18/LICENSE",
+      "license_git_blob_sha1": "c011511a4ab6bd2bc901608e6b4c0fad95fc410f"
+    },
+    {
+      "id": "icu-unicode",
+      "repository": "unicode-org/icu",
+      "class": "line-records",
+      "commit": "ad110a2381f1b75bfb875fb0b672b7c38dce4e4b",
+      "path": "icu4c/source/data/unidata/UnicodeData.txt",
+      "url": "https://raw.githubusercontent.com/unicode-org/icu/ad110a2381f1b75bfb875fb0b672b7c38dce4e4b/icu4c/source/data/unidata/UnicodeData.txt",
+      "download_git_blob_sha1": "ebccf021c4fcf31c2ecbb9bd7da3f5eb7ed44851",
+      "declared_download_bytes": 2243593,
+      "license_path": "LICENSE",
+      "license_url": "https://raw.githubusercontent.com/unicode-org/icu/ad110a2381f1b75bfb875fb0b672b7c38dce4e4b/LICENSE",
+      "license_git_blob_sha1": "fec99457b941a38283b6b2f6e128470182c73dc0"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "typescript",
+      "reason": "preselected source path absent at current upstream HEAD; no source body acquired"
+    }
+  ],
+  "selection_policy": "Named upstream paths and file classes, metadata-only; no body contents, compression features or timing used for selection. ICU replaces an absent TypeScript path to include a full large body."
+}

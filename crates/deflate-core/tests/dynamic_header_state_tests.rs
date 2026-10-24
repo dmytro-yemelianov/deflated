@@ -147,3 +147,49 @@ fn repeat_codes_at_the_maximum_header_boundary_and_random_headers() {
         check(&bytes, seed as usize % 8);
     }
 }
+
+#[test]
+fn fourteen_bit_repeat_at_buffer_boundary_matches_scalar_cursor() {
+    // Complete comb: symbol 0 and repeat 18 have seven-bit codes. Four
+    // two-bit symbols plus five seven-bit symbols leave exactly 14 of a
+    // conservative 57-bit word; repeat 18 then consumes all fourteen.
+    let order = [
+        16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
+    ];
+    let mut cl = [0; 19];
+    cl[0] = 7;
+    cl[18] = 7;
+    cl[1] = 2;
+    cl[2] = 1;
+    cl[3] = 3;
+    cl[4] = 4;
+    cl[5] = 5;
+    cl[6] = 6;
+    for offset in 0..8 {
+        let mut writer = BitWriter::new();
+        writer.write_bits(0, offset);
+        writer.write_bits(0, 5);
+        writer.write_bits(0, 5);
+        writer.write_bits(14, 4);
+        for &symbol in &order[..18] {
+            writer.write_bits(cl[symbol], 3);
+        }
+        for _ in 0..4 {
+            writer.write_code(2, 2); // length 1
+        }
+        for _ in 0..5 {
+            writer.write_code(126, 7); // length 0
+        }
+        writer.write_code(127, 7); // repeat 18
+        writer.write_bits(0, 7); // eleven zeros
+        for _ in 20..258 {
+            writer.write_code(126, 7);
+        }
+        let mut bytes = writer.finish();
+        let header_end = bytes.len();
+        bytes.extend_from_slice(&[0xa5; 64]);
+        for end in (0..=header_end).chain([bytes.len()]) {
+            check(&bytes[..end], offset as usize);
+        }
+    }
+}

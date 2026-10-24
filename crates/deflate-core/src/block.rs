@@ -556,27 +556,52 @@ fn read_dynamic_lengths(
     // own new region, so zero repeats can leave the initialized bytes alone.
     let mut lengths = [0u8; 286 + 30];
     let mut used = 0;
+    let mut buffered = 0u64;
+    let mut available = 0u32;
+    const CL_TOKEN_BITS: u32 = CodeTable::MAX_BITS + 7;
     while used < total {
         // The table is built anyway; `decodeSymFast_eq` holds for every code.
         // With a full word ahead (at least 57 bits), a 7-bit code and its at
         // most 7 extra bits come from that word, consuming the same bits in
         // the same order; otherwise, and on a miss, use the checked reader.
-        let (sym, mut ahead) = match r.peek_word() {
-            Some(word) if cl.lookup(word) & LITERAL != 0 => {
-                let entry = cl.lookup(word);
+        // A code-length symbol plus its repeat uses at most fourteen bits.
+        // Reuse real bits rather than loading an overlapping word per symbol.
+        // Commit each code/extra separately to preserve scalar error cursors.
+        if available < CL_TOKEN_BITS {
+            available = 0;
+            if let Some(word) = r.peek_word() {
+                buffered = word;
+                // Any eight-byte peek after an in-byte shift has >=57 real bits.
+                available = 57;
+            }
+        }
+        let (sym, mut ahead) = match available >= CL_TOKEN_BITS {
+            true if cl.lookup(buffered) & LITERAL != 0 => {
+                let entry = cl.lookup(buffered);
                 let bits = code_bits(entry);
                 r.skip_bits(bits as usize);
-                (value(entry) as u16, Some(word >> bits))
+                buffered >>= bits;
+                available -= bits;
+                (value(entry) as u16, Some(()))
             }
-            _ => (cl.decode_symbol(r)?, None),
+            _ => {
+                available = 0;
+                (cl.decode_symbol(r)?, None)
+            }
         };
         let mut extra = |n: u32| -> Result<usize, Error> {
             match ahead.take() {
-                Some(word) => {
+                Some(()) => {
                     r.skip_bits(n as usize);
-                    Ok((word & ((1 << n) - 1)) as usize)
+                    let value = (buffered & ((1 << n) - 1)) as usize;
+                    buffered >>= n;
+                    available -= n;
+                    Ok(value)
                 }
-                None => Ok(r.read_bits(n)? as usize),
+                None => {
+                    available = 0;
+                    Ok(r.read_bits(n)? as usize)
+                }
             }
         };
         match sym {

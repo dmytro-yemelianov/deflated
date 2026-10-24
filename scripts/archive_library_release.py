@@ -92,6 +92,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "target/library-release")
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--protocol", type=Path, default=ROOT / "docs/library-release-preregistration.md")
+    parser.add_argument("--study", default="final reserved-test library evaluation")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.check:
@@ -101,9 +103,9 @@ def main():
         runs = {f"{host}-{context}": json.loads((args.root / host / context / "report.json").read_text())
                 for host in ("arm64", "x86") for context in ("reuse", "fresh")}
         analysis = verdict(runs, manifest)
-        receipt = {"schema_version": 1, "study": "final reserved-test library evaluation",
-                   "preregistration": (ROOT / "docs/library-release-preregistration.md").read_text(),
-                   "preregistration_sha256": hashlib.sha256((ROOT / "docs/library-release-preregistration.md").read_bytes()).hexdigest(),
+        receipt = {"schema_version": 1, "study": args.study,
+                   "preregistration": args.protocol.read_text(),
+                   "preregistration_sha256": hashlib.sha256(args.protocol.read_bytes()).hexdigest(),
                    "manifest": manifest, "runs": runs, "analysis": analysis,
                    "performance_gate_passed": any(c["qualifies"] for r in analysis.values() for c in r["cells"]),
                    "malformed_memory": {h: json.loads((args.root / h / "checks/checks.json").read_text()) for h in ("arm64", "x86")},
