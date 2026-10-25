@@ -6,6 +6,10 @@ Optional accelerated entry points layered over `deflate-core`. The core remains
 POPCNT it also runs the shared safe core decoding loop compiled with those
 instructions; other CPUs and architectures use the ordinary build.
 
+The retained backend is v22. The later v27 private-decoder copy remains an
+archived diagnostic; the [development audit](../../docs/library-development-audit.md)
+closes that optimization campaign. The 0.1 packages are unpublished.
+
 ```rust
 use deflate_accel::Decompressor;
 
