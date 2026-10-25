@@ -5,7 +5,7 @@ single-entry ZIP framing in Rust. The portable core has zero runtime
 dependencies; an optional accelerated crate supplies optimized backends. An
 executable Lean 4 model describes the core semantics.
 
-**Status: active library development (2026-10-24).** Work has resumed with
+**Status: active library development (2026-10-25).** Work has resumed with
 whole-buffer DEFLATE/GZIP decompression and a usable Rust API as the first
 priority. Direct performance references are zlib-ng and libdeflate. The latest retained
 [v18 development report](docs/library-decode-v18-report.md) caches dynamic-header
@@ -20,6 +20,9 @@ The [v19 x86 screen](docs/library-decode-v19-report.md) rejects four hot-loop
 candidates and retains the v18 decoder unchanged.
 The [v20 current profile](docs/library-decode-v20-report.md) records stock/line
 build differences, history-copy misses and two rejected distance-path changes.
+The [v21 output-reuse screen](docs/library-decode-v21-report.md) rejects two
+initialized-storage changes that regress the accelerator; correspondence tests
+and persistent-output fuzzing are retained. Production remains v18.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

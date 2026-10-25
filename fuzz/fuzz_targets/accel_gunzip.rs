@@ -3,8 +3,8 @@ use libfuzzer_sys::fuzz_target;
 use std::cell::RefCell;
 
 thread_local! {
-    static DECODER: RefCell<deflate_accel::Decompressor> =
-        RefCell::new(deflate_accel::Decompressor::new());
+    static DECODER: RefCell<(deflate_accel::Decompressor, Vec<u8>)> =
+        RefCell::new((deflate_accel::Decompressor::new(), Vec::new()));
 }
 
 // The accelerated backends (CRC, and the BMI2 decode path on x86-64) must not
@@ -27,23 +27,26 @@ fuzz_target!(|data: &[u8]| {
         packet
     };
     DECODER.with(|cell| {
-        let mut decoder = cell.borrow_mut();
+        let mut state = cell.borrow_mut();
+        let (decoder, output) = &mut *state;
         if flags & 2 != 0 {
             decoder.release_buffers();
         }
-        let mut output = vec![42; 128];
+        if flags & 16 != 0 {
+            output.resize(usize::from(flags) * 257, 42);
+        }
         let mut expected = vec![99; 64];
         if flags & 1 == 0 {
             assert_eq!(
-                decoder.inflate_into(packet, &mut output, limit),
+                decoder.inflate_into(packet, output, limit),
                 deflate_core::inflate_into(packet, &mut expected, limit)
             );
         } else {
             assert_eq!(
-                decoder.gunzip_into(packet, &mut output, limit),
+                decoder.gunzip_into(packet, output, limit),
                 deflate_core::gunzip_into(packet, &mut expected, limit)
             );
         }
-        assert_eq!(output, expected);
+        assert_eq!(*output, expected);
     });
 });

@@ -317,3 +317,14 @@ random malformed headers. The 20,197 three-oracle streams, 1,654 framing checks,
 accelerator fuzz inputs pass. These remain finite Rust checks; no new Lean
 refinement theorem covers the cache. The [v18 report](library-decode-v18-report.md)
 separates training results from the new frozen independent evaluation.
+
+### V21 repeated output checks
+
+The [v21 initialized-storage attempts](library-decode-v21-report.md) fail their
+performance screen and are removed. Production source remains v18. Three
+retained public tests compare exact reusable results and output with a separate
+canonical growable driver over mixed blocks, long compressed input, stale
+storage, truncations, output limits and error/release/recovery sequences. The
+core and accelerator fuzz targets now retain caller output across invocations
+and compare with stateless core APIs. These extend finite regression coverage;
+they add no new Lean theorem or independent performance result.

@@ -55,6 +55,8 @@ jobs:
           python3 scripts/test_v19_receipt.py
           python3 scripts/archive_v20_profile.py --check
           python3 scripts/test_v20_profile.py
+          python3 scripts/archive_v21_output_reuse.py --check
+          python3 scripts/test_v21_output_reuse.py
           python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
           python3 scripts/test_library_holdout_checks.py
           python3 scripts/check_library_packages.py --out target/library-package-check

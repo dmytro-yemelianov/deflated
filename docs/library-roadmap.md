@@ -147,6 +147,11 @@ checkout when reconstructing that study; it intentionally rejects current code.
    masks and a borrowed distance root shorten local work but miss the raw
    promotion threshold. Production remains v18; subsequent work needs to
    address these memory and control dependencies together.
+   The [v21 output-reuse screen](library-decode-v21-report.md) separates logical
+   output from initialized storage. A core raw gain fails the accelerator guard;
+   exposing the full initialized region regresses both backends. Both changes
+   are removed. Public stale-output correspondence tests and persistent-output
+   fuzz targets are retained; v18 remains production.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory
