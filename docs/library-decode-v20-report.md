@@ -31,6 +31,13 @@ below describe the **line build**, not exact costs of the stock release.
 Stock profiles retain actual release PCs/functions and corroborate where
 the hot path lives. Both sets of instruction streams and hashes are retained.
 
+V24 clarification: the static counts labeled instructions here use the legacy
+objdump normalizer, which retains opcode/relocation bytes and may include
+bytes-only continuation rows. Treat them as listing-row counts, rather than
+exact instruction counts or mnemonic-only identity. V24 adds a separate
+mnemonic comparison. Historical receipt data and timing verdicts are unchanged;
+this does not affect hardware retired-instruction counters.
+
 Source maps use the current frozen `block.rs` and `decode_table.rs` hashes,
 not v13's old line ranges. Every PC is translated from its recorded mmap and
 ELF LOAD segment; all sampled PCs, inline chains and raw perf script records

@@ -30,6 +30,10 @@ isolated portable-raw implementation after both-host regression gates.
 The [v23 fall-through screen](docs/library-decode-v23-report.md) gains 6.2% raw
 on x86 accelerator but loses 7.4% on core; the shared change is rejected and
 v22 remains production.
+The [v24 private specialization](docs/library-decode-v24-report.md) also fails
+the core guard (+4.8% accelerator raw / -3.6% core raw). Its initialized-driver
+normalized instruction stream matches baseline; whole-worker timing still
+regresses, so v22 is retained.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

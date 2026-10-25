@@ -353,3 +353,11 @@ result/cursor/partial-prefix comparisons across literal-run and refill/output
 boundaries, but fails the cross-backend timing guard. Its new unit test stays
 in the archived patch. Production source and all five rebuilt workers on each
 host match the saved v22 baseline; the verification boundary above is unchanged.
+
+### V24 rejected const-policy specialization
+
+The [v24 candidate](library-decode-v24-report.md) compares both private batch
+policies with canonical result/cursor/prefix behavior, including stale storage.
+It fails the core timing guard and is removed with its candidate test. All
+production source and rebuilt workers match v22 again. Assembly-normalizer
+tests add evidence integrity only; they add no decoder theorem or new runtime.

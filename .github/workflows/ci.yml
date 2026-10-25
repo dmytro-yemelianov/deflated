@@ -61,6 +61,8 @@ jobs:
           python3 scripts/test_v22_isolated_reuse.py
           python3 scripts/archive_v23_fallthrough.py --check
           python3 scripts/test_v23_fallthrough.py
+          python3 scripts/archive_v24_specialized_fallthrough.py --check
+          python3 scripts/test_v24_specialized_fallthrough.py
           python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
           python3 scripts/test_library_holdout_checks.py
           python3 scripts/check_library_packages.py --out target/library-package-check

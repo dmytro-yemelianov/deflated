@@ -163,6 +163,11 @@ checkout when reconstructing that study; it intentionally rejects current code.
    fewer retired branches do not override the cross-backend wall-time guard.
    Specializing legacy batches separately from initialized-output batches is
    an unmeasured follow-up; production stays v22.
+   The [v24 private const-policy screen](library-decode-v24-report.md) tests that
+   follow-up. Accelerator raw improves 4.8%, core raw regresses 3.6%, and the
+   change is removed. Equal normalized initialized-driver instruction streams
+   do not establish equal whole-worker timing. A same-executable diagnostic is
+   the next measurement target before more kernel/layout changes.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory
