@@ -67,6 +67,8 @@ jobs:
           python3 scripts/test_library_v25.py
           python3 scripts/archive_v26_legacy_batch.py --check
           python3 scripts/test_v26_legacy_batch.py
+          python3 scripts/archive_v27_owned_raw.py --check
+          python3 scripts/test_v27_owned_raw.py
           python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
           python3 scripts/test_library_holdout_checks.py
           python3 scripts/check_library_packages.py --out target/library-package-check

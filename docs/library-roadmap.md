@@ -178,7 +178,15 @@ checkout when reconstructing that study; it intentionally rejects current code.
    original kernel and source positions but fails core protection (+6.25% x86
    accelerator raw / -3.75% core raw). It is removed. A separate implementation
    owned by the optional accelerator crate, with byte-identical default core
-   workers, is the next untested isolation boundary.
+   workers, is the next isolation boundary.
+   The [v27 accelerator-owned diagnostic](library-decode-v27-report.md) tests
+   that boundary: core-only worker bytes remain unchanged. Copying alone loses
+   2.59% raw; copy plus fall-through gains 3.97% paired / 2.61% pooled x86 raw,
+   with +0.27% gzip paired. Production stays v22. The copy adds 1370 private
+   runtime lines, ~33 KiB linked text and a separate lazy table cache. Next
+   assess those costs, then run ARM/small/fresh/final and full correctness gates
+   before retention. This three-variant diagnostic does not prove statistical
+   synergy or extend independent qualification.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory

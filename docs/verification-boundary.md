@@ -379,3 +379,15 @@ prefix except a same-width call identifier and matches canonical state in finite
 tests. Its shared-core worker fails the performance guard, so the patch and new
 test remain archived. Production source and all rebuilt workers match v22 again;
 there is no new runtime or extension of the formal/independent evidence boundary.
+
+### V27 diagnostic-only accelerator ownership
+
+The [v27 generated copy](library-decode-v27-report.md) reuses public core reader,
+block and LZ77 helpers while privately snapshotting packed-table/raw-driver
+support. Both copied batch variants pass finite public result/output/limit/
+consumption comparisons, including stale storage, malformed inputs, release
+and interleaved gzip. The copied raw module forbids unsafe code. Core-only
+worker images are byte-identical; all ARM images and all restored baseline
+images also match. The generated backend is not retained in production.
+These source/image/evidence checks add no Lean theorem, proof of copied-code
+refinement, independent qualification or factorial proof of performance synergy.

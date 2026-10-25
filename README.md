@@ -40,6 +40,10 @@ It makes no production change or new release claim.
 The [v26 dedicated-helper screen](docs/library-decode-v26-report.md) preserves
 the original production source positions but still gains 6.25% accelerator raw
 and loses 3.75% core raw. It is rejected; production stays v22.
+The [v27 accelerator-owned diagnostic](docs/library-decode-v27-report.md) keeps
+core worker bytes unchanged: copying alone loses 2.59% raw, while copy plus
+fall-through gains 3.97%. The duplicate's code/memory costs and remaining
+regression/validation gates are recorded; it is not retained in production.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The
