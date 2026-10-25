@@ -37,6 +37,9 @@ regresses, so v22 is retained.
 The [v25 same-executable diagnostic](docs/library-decode-v25-report.md) reproduces
 the x86 BMI legacy gain (+6.35%) and initialized loss (-3.19%) with shared buffers.
 It makes no production change or new release claim.
+The [v26 dedicated-helper screen](docs/library-decode-v26-report.md) preserves
+the original production source positions but still gains 6.25% accelerator raw
+and loses 3.75% core raw. It is rejected; production stays v22.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

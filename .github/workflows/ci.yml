@@ -65,6 +65,8 @@ jobs:
           python3 scripts/test_v24_specialized_fallthrough.py
           python3 scripts/archive_v25_same_executable.py --check
           python3 scripts/test_library_v25.py
+          python3 scripts/archive_v26_legacy_batch.py --check
+          python3 scripts/test_v26_legacy_batch.py
           python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
           python3 scripts/test_library_holdout_checks.py
           python3 scripts/check_library_packages.py --out target/library-package-check

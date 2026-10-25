@@ -174,6 +174,11 @@ checkout when reconstructing that study; it intentionally rejects current code.
    normalized entries and their outlined callees do not settle the cause. ARM
    initialized controls show order/session instability. Production remains v22;
    diagnostic percentages do not replace production acceptance gates.
+   The [v26 dedicated legacy helper](library-decode-v26-report.md) preserves the
+   original kernel and source positions but fails core protection (+6.25% x86
+   accelerator raw / -3.75% core raw). It is removed. A separate implementation
+   owned by the optional accelerator crate, with byte-identical default core
+   workers, is the next untested isolation boundary.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory

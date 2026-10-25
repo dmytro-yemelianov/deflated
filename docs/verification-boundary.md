@@ -371,3 +371,11 @@ core retains its no_std/zero-dependency/forbid-unsafe boundary; the probe binary
 uses checked function-pointer calls for optional BMI features. These diagnostic
 sources are not part of production crates. Neither the same-executable results
 nor finite correspondence checks add a Lean theorem or release qualification.
+
+### V26 rejected dedicated helper
+
+The [v26 helper](library-decode-v26-report.md) preserves the original production
+prefix except a same-width call identifier and matches canonical state in finite
+tests. Its shared-core worker fails the performance guard, so the patch and new
+test remain archived. Production source and all rebuilt workers match v22 again;
+there is no new runtime or extension of the formal/independent evidence boundary.
