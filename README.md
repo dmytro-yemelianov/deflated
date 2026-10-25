@@ -27,6 +27,9 @@ The [v21 output-reuse screen](docs/library-decode-v21-report.md) rejects two
 initialized-storage changes that regress the accelerator; correspondence tests
 and persistent-output fuzzing are retained. V22 subsequently retains an
 isolated portable-raw implementation after both-host regression gates.
+The [v23 fall-through screen](docs/library-decode-v23-report.md) gains 6.2% raw
+on x86 accelerator but loses 7.4% on core; the shared change is rejected and
+v22 remains production.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

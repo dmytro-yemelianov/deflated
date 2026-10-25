@@ -158,6 +158,11 @@ checkout when reconstructing that study; it intentionally rejects current code.
    overall small-input guards pass. Tiny x86 reused gzip calls still regress
    by about 5–6 ns, and linked reusable-core code grows. This supersedes v18
    in production; the independent evidence below remains specific to v18.
+   The [v23 literal fall-through screen](library-decode-v23-report.md) improves
+   x86 accelerator raw by 6.2% but regresses core raw by 7.4%. It is removed;
+   fewer retired branches do not override the cross-backend wall-time guard.
+   Specializing legacy batches separately from initialized-output batches is
+   an unmeasured follow-up; production stays v22.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory

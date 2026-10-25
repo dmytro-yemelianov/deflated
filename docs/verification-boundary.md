@@ -345,3 +345,11 @@ inputs and old-length/limit values around 8192 to the v21 sequence tests.
 Workspace, Rust/Lean/zlib, framing and bounded sanitizer checks remain finite
 evidence. The Lean model does not prove this new driver's refinement, and the
 development performance results do not extend v18's independent evaluation.
+
+### V23 rejected literal fall-through
+
+The [v23 transition change](library-decode-v23-report.md) passes finite scalar
+result/cursor/partial-prefix comparisons across literal-run and refill/output
+boundaries, but fails the cross-backend timing guard. Its new unit test stays
+in the archived patch. Production source and all five rebuilt workers on each
+host match the saved v22 baseline; the verification boundary above is unchanged.
