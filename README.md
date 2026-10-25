@@ -34,6 +34,9 @@ The [v24 private specialization](docs/library-decode-v24-report.md) also fails
 the core guard (+4.8% accelerator raw / -3.6% core raw). Its initialized-driver
 normalized instruction stream matches baseline; whole-worker timing still
 regresses, so v22 is retained.
+The [v25 same-executable diagnostic](docs/library-decode-v25-report.md) reproduces
+the x86 BMI legacy gain (+6.35%) and initialized loss (-3.19%) with shared buffers.
+It makes no production change or new release claim.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

@@ -361,3 +361,13 @@ policies with canonical result/cursor/prefix behavior, including stale storage.
 It fails the core timing guard and is removed with its candidate test. All
 production source and rebuilt workers match v22 again. Assembly-normalizer
 tests add evidence integrity only; they add no decoder theorem or new runtime.
+
+### V25 diagnostic-only source generation
+
+The [v25 probe](library-decode-v25-report.md) generates a separate crate from
+pinned baseline/v24 source. Both batch choices share one workspace/output and
+are compared with canonical result/cursor/partial-prefix behavior. The generated
+core retains its no_std/zero-dependency/forbid-unsafe boundary; the probe binary
+uses checked function-pointer calls for optional BMI features. These diagnostic
+sources are not part of production crates. Neither the same-executable results
+nor finite correspondence checks add a Lean theorem or release qualification.

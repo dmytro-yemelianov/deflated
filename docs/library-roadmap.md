@@ -168,6 +168,12 @@ checkout when reconstructing that study; it intentionally rejects current code.
    change is removed. Equal normalized initialized-driver instruction streams
    do not establish equal whole-worker timing. A same-executable diagnostic is
    the next measurement target before more kernel/layout changes.
+   The [v25 same-executable probe](library-decode-v25-report.md) completes that
+   diagnostic with shared workspace/output, same-pointer controls and balanced
+   mode order. BMI legacy gains 6.35%, initialized loses 3.19% on x86. Matching
+   normalized entries and their outlined callees do not settle the cause. ARM
+   initialized controls show order/session instability. Production remains v22;
+   diagnostic percentages do not replace production acceptance gates.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory
