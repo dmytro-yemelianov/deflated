@@ -152,6 +152,12 @@ checkout when reconstructing that study; it intentionally rejects current code.
    exposing the full initialized region regresses both backends. Both changes
    are removed. Public stale-output correspondence tests and persistent-output
    fuzz targets are retained; v18 remains production.
+   The [v22 isolated raw path](library-decode-v22-report.md) retains initialized
+   output reuse in a separate portable driver. Five-session real-file raw
+   paired medians improve 6.9% on x86 and 1.1% on ARM; accelerator, fresh and
+   overall small-input guards pass. Tiny x86 reused gzip calls still regress
+   by about 5–6 ns, and linked reusable-core code grows. This supersedes v18
+   in production; the independent evidence below remains specific to v18.
 3. **Independent release evaluation:** licensed application corpora, varied
    encoder levels and block types, malformed data, tiny through multi-MiB inputs,
    both arm64 and x86-64. Measure first call, warm fresh calls, reuse, peak memory
@@ -192,7 +198,8 @@ checkout when reconstructing that study; it intentionally rejects current code.
    separate `no_std` core consumer now pass. The accelerator declares a registry
    version for its core dependency. API maturity and evaluated targets are
    documented. Nothing has been published. The performance criterion now has
-   independent support only for the declared v18 arm64 cells; broader
+   independent support only for the declared v18 arm64 cells. V22's changed
+   production code needs a new frozen evaluation on new data; broader
    competitiveness remains open.
 
 Streaming, C ABI, preset dictionaries, zlib framing and new compression

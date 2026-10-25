@@ -186,3 +186,34 @@ fn large_input_window_boundaries_match_canonical_reader() {
         }
     }
 }
+
+#[test]
+fn initialized_raw_dispatch_boundaries_match_canonical_reader() {
+    let mut w = BitWriter::new();
+    emit_fixed_block(
+        &mut w,
+        true,
+        [Token::Literal(0x7b)]
+            .into_iter()
+            .chain((0..34).map(|_| Token::Match { len: 258, dist: 1 })),
+    );
+    let packet = w.finish();
+    assert!(packet.len() < 63);
+    let mut decoder = Decompressor::new();
+    for input_len in [63, 64, 65] {
+        let mut input = packet.clone();
+        input.resize(input_len, 0);
+        for old_len in [0, 8191, 8192, 8193, 131072] {
+            for limit in [8191, 8192, 8193, 8772, 8773, 9000] {
+                let mut output = vec![0xa5; old_len];
+                let expected = reference(&input, limit);
+                let got = decoder.inflate_into(&input, &mut output, limit);
+                assert_eq!(
+                    (got, &output),
+                    (expected.0, &expected.1),
+                    "input={input_len}, old={old_len}, limit={limit}"
+                );
+            }
+        }
+    }
+}

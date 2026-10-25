@@ -7,10 +7,13 @@ executable Lean 4 model describes the core semantics.
 
 **Status: active library development (2026-10-25).** Work has resumed with
 whole-buffer DEFLATE/GZIP decompression and a usable Rust API as the first
-priority. Direct performance references are zlib-ng and libdeflate. The latest retained
-[v18 development report](docs/library-decode-v18-report.md) caches dynamic-header
-lookahead: small-input core paired medians improve 6.4% raw / 6.3% gzip on arm64
-and 3.0% / 3.5% on x86-64. A new frozen
+priority. Direct performance references are zlib-ng and libdeflate. The latest
+[v22 development change](docs/library-decode-v22-report.md) isolates initialized
+output reuse in portable raw decoding: core real-file paired medians improve
+6.9% raw on x86-64 and 1.1% on arm64, with documented tiny-gzip latency costs.
+This changed implementation has not had a new independent release evaluation.
+The earlier [v18 development report](docs/library-decode-v18-report.md) caches
+dynamic-header lookahead. Its frozen
 [independent evaluation](docs/library-decode-v18-independent.md) records 36,000
 observations and no correctness disagreements. Seven of 64 cells meet the
 both-reference criterion, all on arm64: fresh tiny inputs and selected small/raw
@@ -22,7 +25,8 @@ The [v20 current profile](docs/library-decode-v20-report.md) records stock/line
 build differences, history-copy misses and two rejected distance-path changes.
 The [v21 output-reuse screen](docs/library-decode-v21-report.md) rejects two
 initialized-storage changes that regress the accelerator; correspondence tests
-and persistent-output fuzzing are retained. Production remains v18.
+and persistent-output fuzzing are retained. V22 subsequently retains an
+isolated portable-raw implementation after both-host regression gates.
 See the
 [library plan and measurement boundary](docs/library-roadmap.md) and the
 [crate usage guide](crates/deflate-core/README.md). The

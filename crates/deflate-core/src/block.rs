@@ -210,6 +210,64 @@ pub(crate) fn decode_tokens<L: TokenTable, D: TokenTable>(
     decode_huff_tail(lit, dist, r, out, limit)
 }
 
+// `produced` is the only logical history. Vec length describes initialized
+// storage and may include old output or batch padding beyond that prefix.
+#[inline(always)]
+pub(crate) fn decode_tokens_initialized<L: TokenTable, D: TokenTable>(
+    lit: &L,
+    dist: &D,
+    r: &mut BitReader,
+    out: &mut Vec<u8>,
+    produced: &mut usize,
+    limit: usize,
+) -> Result<(), Error> {
+    // Initialize only a bounded region, never exceeding the caller's limit.
+    // Spare Vec capacity is not readable/writable initialized slice storage.
+    const CHUNK: usize = 8192;
+    let mut cursor = *produced;
+    while limit.saturating_sub(cursor) >= 264 && r.byte_window().len() >= 64 {
+        let end = cursor + limit.saturating_sub(cursor).min(CHUNK);
+        if out.len() < end {
+            out.resize(end, 0);
+        }
+        loop {
+            let (written, consumed, ended) = decode_batch(
+                lit,
+                dist,
+                r.byte_window(),
+                r.bit_pos() % 8,
+                &mut out[..end],
+                cursor,
+            );
+            cursor = written;
+            r.skip_bits(consumed);
+            if ended {
+                *produced = cursor;
+                return Ok(());
+            }
+            if end - cursor < 264 || r.byte_window().len() < 8 {
+                break;
+            }
+            // A table miss uses the same initialized region. Avoid repeatedly
+            // clearing a large tail, or abandoning batching for a whole block,
+            // when a rare long code occurs between otherwise fast tokens.
+            match decode_slice_token(lit, dist, r, &mut out[..end], &mut cursor) {
+                Ok(false) => {}
+                result => {
+                    *produced = cursor;
+                    return result.map(|_| ());
+                }
+            }
+        }
+    }
+    // The scalar path uses Vec length as history, so discard unused storage
+    // before entering it and commit its partial output even on an error.
+    out.truncate(cursor);
+    let result = decode_huff_tail(lit, dist, r, out, limit);
+    *produced = out.len();
+    result
+}
+
 // All writes are inside initialized `out`. At most thirty-seven bytes beyond
 // a match are copied; those bytes never enter history until subsequent tokens
 // write them. No token is committed on a miss, invalid distance or short input.
@@ -646,6 +704,72 @@ fn read_dynamic_lengths(
 mod batch_tests {
     use super::*;
     use crate::{bitwriter::BitWriter, decode_table::fixed_tables, tokens::Token};
+
+    #[test]
+    fn initialized_storage_matches_scalar_prefix_positions_and_limits() {
+        let (packed_lit, packed_dist) = fixed_tables();
+        let lit = crate::huffman::fixed_litlen();
+        let dist = crate::huffman::fixed_dist();
+        let history: Vec<u8> = (0..64).map(|i| (i * 43) as u8).collect();
+        let mut tokens: Vec<Token> = (0..300).map(|i| Token::Literal((i * 17) as u8)).collect();
+        let lengths = [3, 8, 16, 17, 40, 41, 257, 258];
+        for i in 0..200 {
+            tokens.push(Token::Match {
+                len: lengths[i % lengths.len()],
+                dist: [1, 2, 7, 8, 9, 31, 64][i % 7],
+            });
+        }
+        for offset in 0..8 {
+            let mut writer = BitWriter::new();
+            writer.write_bits(0, offset);
+            crate::encode_fixed::emit_fixed_block(&mut writer, true, tokens.iter().copied());
+            let mut bytes = writer.finish();
+            let encoded = bytes.len();
+            bytes.extend_from_slice(&[0xa5; 64]);
+            let mut ends: Vec<_> = (0..=encoded.min(64))
+                .chain((0..=encoded).step_by(47))
+                .chain(encoded.saturating_sub(32)..=encoded)
+                .chain([bytes.len()])
+                .collect();
+            ends.sort_unstable();
+            ends.dedup();
+            for end in ends {
+                for budget in [0, 1, 3, 263, 264, 265, 8191, 8192, 8193, 20000] {
+                    let limit = history.len() + budget;
+                    for initialized in [history.len(), 8256, 32768] {
+                        let mut storage = alloc::vec![0xa5; initialized];
+                        storage[..history.len()].copy_from_slice(&history);
+                        let mut actual = BitReader::new(&bytes[..end]);
+                        let mut reference = BitReader::new(&bytes[..end]);
+                        actual.skip_bits(offset as usize + 3);
+                        reference.skip_bits(offset as usize + 3);
+                        let mut produced = history.len();
+                        let mut expected = history.clone();
+                        let got = decode_tokens_initialized(
+                            &packed_lit,
+                            &packed_dist,
+                            &mut actual,
+                            &mut storage,
+                            &mut produced,
+                            limit,
+                        );
+                        let want =
+                            decode_huff_block(&lit, &dist, &mut reference, &mut expected, limit);
+                        assert_eq!(
+                            (got, actual.bit_pos(), &storage[..produced]),
+                            (want, reference.bit_pos(), expected.as_slice()),
+                            "offset={offset}, end={end}, limit={limit}, initialized={initialized}"
+                        );
+                        assert!(produced <= limit);
+                        assert!(storage.len() <= initialized.max(limit));
+                        if storage.len() > limit {
+                            assert!(storage[limit..].iter().all(|&b| b == 0xa5));
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn literal_groups_refill_and_end_at_exact_scalar_positions() {

@@ -3,7 +3,7 @@
 Optional accelerated entry points layered over `deflate-core`. The core remains
 `no_std`, dependency-free, and `unsafe`-free. This crate currently uses
 `crc32fast` for GZIP payload CRC-32. On x86-64 CPUs with BMI1, BMI2, LZCNT and
-POPCNT it also runs the unchanged core decoder compiled with those
+POPCNT it also runs the shared safe core decoding loop compiled with those
 instructions; other CPUs and architectures use the ordinary build.
 
 ```rust

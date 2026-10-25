@@ -328,3 +328,20 @@ storage, truncations, output limits and error/release/recovery sequences. The
 core and accelerator fuzz targets now retain caller output across invocations
 and compare with stateless core APIs. These extend finite regression coverage;
 they add no new Lean theorem or independent performance result.
+
+### V22 isolated portable raw driver
+
+The [v22 driver](library-decode-v22-report.md) keeps logical produced length
+separate from initialized output storage in a private portable raw path.
+The original driver/token loop still serves fresh, gzip and accelerator calls.
+The reusable raw dispatch requires old length and limit >=8192 and input
+length >=64; an accelerator raw call clears output before its inlined entry.
+There is no additional unsafe code, buffer, field, dependency or public API.
+
+The isolated token helper is compared with the canonical scalar decoder for
+exact result, bit position and partial prefix across poisoned storage, bit
+offsets, limits and truncations. A public boundary test adds 63/64/65-byte
+inputs and old-length/limit values around 8192 to the v21 sequence tests.
+Workspace, Rust/Lean/zlib, framing and bounded sanitizer checks remain finite
+evidence. The Lean model does not prove this new driver's refinement, and the
+development performance results do not extend v18's independent evaluation.

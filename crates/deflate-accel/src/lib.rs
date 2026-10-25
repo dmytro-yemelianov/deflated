@@ -42,6 +42,8 @@ impl Decompressor {
             // every feature enabled on `x86::inflate_into`.
             return unsafe { x86::inflate_into(&mut self.inner, input, out, limit) };
         }
+        // Keep the original portable raw loop for this backend.
+        out.clear();
         self.inner.inflate_into(input, out, limit)
     }
 
@@ -83,6 +85,8 @@ mod x86 {
         out: &mut Vec<u8>,
         limit: usize,
     ) -> Result<InflateResult, Error> {
+        // Select the original loop before inlining under BMI2 features.
+        out.clear();
         inner.inflate_into(input, out, limit)
     }
 
