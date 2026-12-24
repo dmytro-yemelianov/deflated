@@ -130,3 +130,8 @@ extraction are library APIs in `deflate_core::zip`.
   descriptors remain outside those framing models.
 - No refinement proof connects the Lean model and the Rust code. ADR 0003
   records the Charon/Aeneas spike result.
+
+## License
+
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
