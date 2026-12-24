@@ -5,6 +5,7 @@ import hashlib
 import tempfile
 import gzip
 import json
+import math
 import zlib
 from pathlib import Path
 from library_bench import summarize, manifest_corpus, verify_freeze
@@ -12,6 +13,24 @@ from library_real_corpus import checked_blob, selected_sources, SOURCE_IDS
 
 
 class SummaryTest(unittest.TestCase):
+    def assert_summary(self, actual, expected):
+        """Float summation differs in the last digits between Python versions."""
+        self.assertEqual(len(actual), len(expected))
+        for got, want in zip(actual, expected):
+            self.assertEqual(got.keys(), want.keys())
+            for key, value in want.items():
+                if isinstance(value, float):
+                    self.assertTrue(math.isclose(got[key], value, rel_tol=1e-12),
+                                    f"{key}: {got[key]!r} != {value!r}")
+                else:
+                    self.assertEqual(got[key], value)
+
+    def test_summary_tolerance_covers_rounding_only(self):
+        self.assert_summary([{"n": 1.0 + 1e-15}], [{"n": 1.0}])
+        for changed in ([{"n": 1.0 + 1e-9}], [{"m": 1.0}], []):
+            with self.assertRaises(AssertionError):
+                self.assert_summary(changed, [{"n": 1.0}])
+
     def test_pooled_speed_is_not_mean_of_file_speeds_or_samples(self):
         rows = []
         for case, size, times in [("small", 10, [1, 3, 1000]), ("big", 100, [10, 20, 30])]:
@@ -86,7 +105,7 @@ class SummaryTest(unittest.TestCase):
         path = Path(__file__).parent / "reports/library-decode-v1.json.gz"
         report = json.loads(gzip.decompress(path.read_bytes()))
         rows = report["rows"]
-        self.assertEqual(summarize(rows), report["summary"])
+        self.assert_summary(summarize(rows), report["summary"])
         self.assertEqual(len(rows), 840)
         self.assertEqual(report["rejection_contracts"], 588)
         seen = set()
@@ -326,7 +345,7 @@ class SummaryTest(unittest.TestCase):
                 self.assertEqual(report["source_sha256"][path], digest)
             rows = report["rows"]
             self.assertEqual(len(rows), count)
-            self.assertEqual(summarize(rows), report["summary"])
+            self.assert_summary(summarize(rows), report["summary"])
             self.assertEqual(report["rejection_contracts"], rejects)
             keys = {(r["case"], r["frame"], r["encoder"]) for r in rows}
             self.assertEqual(len(keys), packets)
