@@ -54,7 +54,9 @@ trailing bytes. The output limit is cumulative across members.
 
 `Error` implements `Display` and the Rust error trait. These are whole-buffer
 APIs, with no incremental streaming, preset dictionary or zlib-wrapper API.
-GZIP format errors currently share error variants with the raw decoder.
+GZIP and ZIP framing failures have their own variants: `InvalidHeader`,
+`InvalidChecksum`, `InvalidSize` and, for writers, `InvalidField`. `Error` is
+`#[non_exhaustive]`, so a `match` needs a wildcard arm.
 
 For an accelerated GZIP checksum while keeping this crate dependency-free, see
 the optional workspace crate [`deflate-accel`](../deflate-accel/README.md).

@@ -26,7 +26,7 @@ The 0.1 API is provisional and packages are unpublished. The
 
 | Question | Status |
 |---|---|
-| Which decoder is retained? | V22; both runtime source trees still match `729027f` |
+| Which decoder is retained? | V22. Decoder modules still match `729027f`; later API fixes change only `error.rs`, `gzip.rs` and `zip.rs`, so freeze `729027f` itself for its qualification |
 | Is the API/package usable? | Whole-buffer and reusable APIs, package/external/no_std consumer checks pass; API remains provisional |
 | Is v22 faster? | Development real raw paired medians improve 6.86% x86 / 1.10% ARM against v18, with documented latency/size costs |
 | Is current v22 independently competitive? | Not evaluated on unused release data |

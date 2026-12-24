@@ -36,7 +36,7 @@ impl CompressionMethod {
         match v {
             0 => Ok(CompressionMethod::Stored),
             8 => Ok(CompressionMethod::Deflate),
-            _ => Err(Error::InvalidBlockType),
+            _ => Err(Error::InvalidHeader),
         }
     }
 
@@ -135,7 +135,7 @@ pub fn read_local_file_header(data: &[u8]) -> Result<(LocalFileHeader, usize), E
     }
     let sig = read_u32_le(data, 0)?;
     if sig != LOCAL_FILE_HEADER_SIG {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let version_needed = read_u16_le(data, 4)?;
     let general_purpose_flag = read_u16_le(data, 6)?;
@@ -180,7 +180,7 @@ pub fn read_central_dir_header(data: &[u8]) -> Result<(CentralDirHeader, usize),
     }
     let sig = read_u32_le(data, 0)?;
     if sig != CENTRAL_DIR_HEADER_SIG {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let version_made_by = read_u16_le(data, 4)?;
     let version_needed = read_u16_le(data, 6)?;
@@ -238,7 +238,7 @@ pub fn read_end_central_dir(data: &[u8]) -> Result<EndCentralDir, Error> {
     }
     let sig = read_u32_le(data, 0)?;
     if sig != END_CENTRAL_DIR_SIG {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let disk_number = read_u16_le(data, 4)?;
     let disk_with_cd = read_u16_le(data, 6)?;
@@ -288,7 +288,7 @@ pub fn find_end_central_dir(data: &[u8]) -> Option<usize> {
 
 /// Extract a single DEFLATE-compressed entry from ZIP.
 pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Error> {
-    let eocd_offset = find_end_central_dir(data).ok_or(Error::InvalidBlockType)?;
+    let eocd_offset = find_end_central_dir(data).ok_or(Error::InvalidHeader)?;
     let eocd_data = &data[eocd_offset..];
     // This API supports exactly one entry on one disk, without ZIP64.
     if read_u16_le(eocd_data, 4)? != 0
@@ -296,7 +296,7 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
         || read_u16_le(eocd_data, 8)? != 1
         || read_u16_le(eocd_data, 10)? != 1
     {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let cd_offset = read_u32_le(eocd_data, 16)? as usize;
     let cd_data = &data[cd_offset..eocd_offset];
@@ -304,7 +304,7 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
     let compressed_size = read_u32_le(cd_data, 20)?;
     let uncompressed_size = read_u32_le(cd_data, 24)?;
     if compressed_size == u32::MAX || uncompressed_size == u32::MAX {
-        return Err(Error::InvalidStoredLength);
+        return Err(Error::InvalidSize);
     }
     if uncompressed_size as usize > limit {
         return Err(Error::OutputLimitExceeded);
@@ -319,7 +319,7 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
         || cd.disk_number_start != 0
         || cd.general_purpose_flag & !allowed_flags != 0
     {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let lfh_offset = cd.local_header_offset as usize;
     let local_data = data
@@ -330,7 +330,7 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
         || lfh.compression_method != cd.compression_method
         || lfh.general_purpose_flag != cd.general_purpose_flag
     {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let streamed = cd.general_purpose_flag & 8 != 0;
     if !streamed
@@ -338,11 +338,11 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
             || lfh.compressed_size != cd.compressed_size
             || lfh.uncompressed_size != cd.uncompressed_size)
     {
-        return Err(Error::InvalidStoredLength);
+        return Err(Error::InvalidSize);
     }
     let compressed_end = lfh_size
         .checked_add(cd.compressed_size as usize)
-        .ok_or(Error::InvalidStoredLength)?;
+        .ok_or(Error::InvalidSize)?;
     let compressed_data = local_data
         .get(lfh_size..compressed_end)
         .ok_or(Error::UnexpectedEof)?;
@@ -352,35 +352,35 @@ pub fn unzip_single(data: &[u8], limit: usize) -> Result<(Vec<u8>, Vec<u8>), Err
         let descriptor = match tail.len() {
             12 => tail,
             16 if read_u32_le(tail, 0)? == DATA_DESCRIPTOR_SIG => &tail[4..],
-            _ => return Err(Error::InvalidStoredLength),
+            _ => return Err(Error::InvalidSize),
         };
         if read_u32_le(descriptor, 0)? != cd.crc32 {
-            return Err(Error::InvalidHuffmanTree);
+            return Err(Error::InvalidChecksum);
         }
         if read_u32_le(descriptor, 4)? != cd.compressed_size
             || read_u32_le(descriptor, 8)? != cd.uncompressed_size
         {
-            return Err(Error::InvalidStoredLength);
+            return Err(Error::InvalidSize);
         }
     } else if !tail.is_empty() {
-        return Err(Error::InvalidStoredLength);
+        return Err(Error::InvalidSize);
     }
     let decompressed = match cd.compression_method {
         CompressionMethod::Stored => {
             if cd.compressed_size != cd.uncompressed_size {
-                return Err(Error::InvalidStoredLength);
+                return Err(Error::InvalidSize);
             }
             compressed_data.to_vec()
         }
         CompressionMethod::Deflate => inflate_with_limit(compressed_data, limit)?,
     };
     if decompressed.len() != cd.uncompressed_size as usize {
-        return Err(Error::InvalidStoredLength);
+        return Err(Error::InvalidSize);
     }
     let mut crc = Crc32::new();
     crc.update(&decompressed);
     if crc.finalize() != cd.crc32 {
-        return Err(Error::InvalidHuffmanTree);
+        return Err(Error::InvalidChecksum);
     }
     Ok((decompressed, cd.file_name))
 }
@@ -391,11 +391,11 @@ pub fn zip_single(
     data: &[u8],
     compression: CompressionMethod,
 ) -> Result<Vec<u8>, Error> {
-    let file_name_len = u16::try_from(file_name.len()).map_err(|_| Error::InvalidLength)?;
-    let uncompressed_size = u32::try_from(data.len()).map_err(|_| Error::InvalidLength)?;
+    let file_name_len = u16::try_from(file_name.len()).map_err(|_| Error::InvalidField)?;
+    let uncompressed_size = u32::try_from(data.len()).map_err(|_| Error::InvalidField)?;
     // u32::MAX denotes ZIP64, which this minimal writer does not emit.
     if uncompressed_size == u32::MAX {
-        return Err(Error::InvalidLength);
+        return Err(Error::InvalidField);
     }
     let mut w = BitWriter::new();
 
@@ -411,13 +411,13 @@ pub fn zip_single(
         }
         CompressionMethod::Deflate => deflate(data),
     };
-    let compressed_size = u32::try_from(compressed_data.len()).map_err(|_| Error::InvalidLength)?;
+    let compressed_size = u32::try_from(compressed_data.len()).map_err(|_| Error::InvalidField)?;
     let cd_offset = (30usize + file_name.len())
         .checked_add(compressed_data.len())
         .and_then(|n| u32::try_from(n).ok())
-        .ok_or(Error::InvalidLength)?;
+        .ok_or(Error::InvalidField)?;
     if compressed_size == u32::MAX || cd_offset == u32::MAX {
-        return Err(Error::InvalidLength);
+        return Err(Error::InvalidField);
     }
 
     let now = 0u32; // Fixed timestamp for reproducibility
@@ -479,7 +479,7 @@ pub fn zip_single(
     write_u16_le(&mut w, 1); // total entries
     write_u32_le(
         &mut w,
-        u32::try_from(cd_size).map_err(|_| Error::InvalidLength)?,
+        u32::try_from(cd_size).map_err(|_| Error::InvalidField)?,
     );
     write_u32_le(&mut w, cd_offset);
     write_u16_le(&mut w, 0); // comment length

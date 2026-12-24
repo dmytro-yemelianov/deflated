@@ -36,7 +36,7 @@ The differential harness in [oracles/differential.py](oracles/differential.py) i
 - `LIMIT <N>`: sets output allocation budget (default `1 << 26` bytes).
 - `DECODE <hex>`: decodes the hex-encoded DEFLATE bitstream, returning:
   - `OK <hex>` on success with decompressed payload.
-  - `ERR <name>` on error, where error names match across Rust and Lean (`unexpectedEof`, `invalidBlockType`, `invalidStoredLength`, etc.).
+  - `ERR <name>` on error, where error names match across Rust and Lean (`unexpectedEof`, `invalidBlockType`, `invalidStoredLength`, etc.). Gzip and ZIP framing commands use Rust-only names (`invalidHeader`, `invalidChecksum`, `invalidSize`, `invalidField`); the framing check compares only acceptance and output there.
 - `ENCODE <hex>`: encodes the raw payload as stored blocks, returning:
   - `OK <hex>` on success.
 - `EMIT <tok>*`: emits the token list as one fixed-Huffman block; `<tok>` is `l:HH` (literal byte, hex) or `m:LEN:DIST` (decimal). Replies `OK <hex>`.
