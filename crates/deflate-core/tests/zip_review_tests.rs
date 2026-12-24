@@ -39,7 +39,10 @@ fn payload_eocd_signature_is_ignored() {
 
 #[test]
 fn oversized_filename_is_rejected() {
-    assert!(zip_single(&vec![b'x'; 65536], b"", CompressionMethod::Stored).is_err());
+    assert_eq!(
+        zip_single(&vec![b'x'; 65536], b"", CompressionMethod::Stored),
+        Err(Error::InvalidField)
+    );
     let name = vec![b'x'; 65535];
     let archive = zip_single(&name, b"", CompressionMethod::Stored).unwrap();
     assert_eq!(unzip_single(&archive, 0).unwrap().1, name);
@@ -139,7 +142,7 @@ fn stored_option_bits_and_unsupported_flags_are_rejected() {
         let mut archive = stored.clone();
         archive[6] |= options;
         archive[cd + 8] |= options;
-        assert_eq!(unzip_single(&archive, 11), Err(Error::InvalidBlockType));
+        assert_eq!(unzip_single(&archive, 11), Err(Error::InvalidHeader));
     }
     let cd = STREAMED
         .windows(4)
@@ -150,6 +153,17 @@ fn stored_option_bits_and_unsupported_flags_are_rejected() {
         let flags = (8 | unsupported).to_le_bytes();
         archive[6..8].copy_from_slice(&flags);
         archive[cd + 8..cd + 10].copy_from_slice(&flags);
-        assert_eq!(unzip_single(&archive, 11), Err(Error::InvalidBlockType));
+        assert_eq!(unzip_single(&archive, 11), Err(Error::InvalidHeader));
     }
+}
+
+#[test]
+fn checksum_and_size_mismatches_have_their_own_errors() {
+    let original = zip_single(b"test", b"hello", CompressionMethod::Stored).unwrap();
+    let mut bad = original.clone();
+    bad[34] ^= 1; // payload
+    assert_eq!(unzip_single(&bad, 5), Err(Error::InvalidChecksum));
+    let mut bad = original;
+    bad[22] ^= 1; // local uncompressed size
+    assert_eq!(unzip_single(&bad, 5), Err(Error::InvalidSize));
 }

@@ -67,7 +67,8 @@ fn optional_header() -> Vec<u8> {
         Some(b"extra"),
         Some(b"name"),
         Some(b"comment"),
-    );
+    )
+    .unwrap();
     w.finish()
 }
 
@@ -96,7 +97,7 @@ fn header_crc_validation_and_zlib_acceptance() {
     for offset in [4, end] {
         let mut bad = bytes.clone();
         bad[offset] ^= 1;
-        assert_eq!(gunzip(&bad, 100), Err(Error::InvalidHuffmanTree));
+        assert_eq!(gunzip(&bad, 100), Err(Error::InvalidChecksum));
         assert!(read_gzip_header(&mut BitReader::new(&bad)).is_err());
     }
     for offset in [0, 2, 3] {
@@ -106,5 +107,66 @@ fn header_crc_validation_and_zlib_acceptance() {
     }
     for end in 0..header.len() {
         assert!(read_gzip_header(&mut BitReader::new(&header[..end])).is_err());
+    }
+}
+
+#[test]
+fn framing_failures_have_their_own_errors() {
+    let bytes = gzip(b"hello", 100).unwrap();
+    let end = bytes.len();
+    for (offset, error) in [
+        (0, Error::InvalidHeader),
+        (2, Error::InvalidHeader),
+        (end - 8, Error::InvalidChecksum),
+        (end - 4, Error::InvalidSize),
+    ] {
+        let mut bad = bytes.clone();
+        bad[offset] ^= 1;
+        assert_eq!(gunzip(&bad, 100), Err(error), "offset {offset}");
+    }
+}
+
+#[test]
+fn unrepresentable_header_fields_are_rejected_without_output() {
+    let write = |on: bool, extra: &[u8], name: &[u8], comment: &[u8]| {
+        let mut w = BitWriter::new();
+        let flags = GzipFlags {
+            ftext: false,
+            fhcrc: false,
+            fextra: on,
+            fname: on,
+            fcomment: on,
+        };
+        let result = write_gzip_header(
+            &mut w,
+            flags,
+            0,
+            0,
+            255,
+            Some(extra),
+            Some(name),
+            Some(comment),
+        );
+        (result, w.finish())
+    };
+    let max = vec![7; 65535];
+    let (result, header) = write(true, &max, b"name", b"comment");
+    assert_eq!(result, Ok(()));
+    let parsed = read_gzip_header(&mut BitReader::new(&header)).unwrap();
+    assert_eq!(parsed.extra.as_deref(), Some(&max[..]));
+    assert_eq!(parsed.name.as_deref(), Some(&b"name"[..]));
+    assert_eq!(parsed.comment.as_deref(), Some(&b"comment"[..]));
+    let long = vec![7; 65536];
+    for (extra, name, comment) in [
+        (&long[..], &b"name"[..], &b"comment"[..]),
+        (b"", b"a\0b", b"comment"),
+        (b"", b"name", b"a\0"),
+    ] {
+        assert_eq!(
+            write(true, extra, name, comment),
+            (Err(Error::InvalidField), vec![])
+        );
+        // Unselected fields are not written, so they are not checked.
+        assert_eq!(write(false, extra, name, comment).0, Ok(()));
     }
 }

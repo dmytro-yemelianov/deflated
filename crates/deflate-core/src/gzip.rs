@@ -95,19 +95,19 @@ pub fn read_gzip_header(r: &mut BitReader<'_>) -> Result<GzipHeader, Error> {
     let id1 = read_header_bits(r, &mut crc, 8)? as u8;
     let id2 = read_header_bits(r, &mut crc, 8)? as u8;
     if id1 != 0x1f || id2 != 0x8b {
-        return Err(Error::InvalidBlockType); // Reuse for invalid gzip magic
+        return Err(Error::InvalidHeader); // Not a gzip member
     }
 
     // CM (compression method)
     let cm = read_header_bits(r, &mut crc, 8)? as u8;
     if cm != 8 {
-        return Err(Error::InvalidBlockType); // Only deflate supported
+        return Err(Error::InvalidHeader); // Only deflate supported
     }
 
     // FLG
     let flg = read_header_bits(r, &mut crc, 8)? as u8;
     if flg & 0xe0 != 0 {
-        return Err(Error::InvalidBlockType);
+        return Err(Error::InvalidHeader);
     }
     let flags = GzipFlags::from_byte(flg);
 
@@ -146,7 +146,7 @@ pub fn read_gzip_header(r: &mut BitReader<'_>) -> Result<GzipHeader, Error> {
     if flags.fhcrc {
         let expected = r.read_bits(16)? as u16;
         if expected != crc.finalize() as u16 {
-            return Err(Error::InvalidHuffmanTree);
+            return Err(Error::InvalidChecksum);
         }
         header_crc16 = Some(expected);
     }
@@ -165,6 +165,11 @@ pub fn read_gzip_header(r: &mut BitReader<'_>) -> Result<GzipHeader, Error> {
 }
 
 /// Write a gzip header (RFC 1952 §2.1, §2.3).
+///
+/// `flags` selects the optional fields: a selected field without a value is
+/// written empty, and a value whose flag is clear is not written. Returns
+/// [`Error::InvalidField`], writing nothing, when a selected `extra` exceeds
+/// 65535 bytes or a selected `name` or `comment` contains a zero byte.
 #[allow(clippy::too_many_arguments)] // Public framing API mirrors the gzip header fields.
 pub fn write_gzip_header(
     w: &mut BitWriter,
@@ -175,7 +180,15 @@ pub fn write_gzip_header(
     extra: Option<&[u8]>,
     name: Option<&[u8]>,
     comment: Option<&[u8]>,
-) {
+) -> Result<(), Error> {
+    // XLEN is 16 bits, and a zero byte ends FNAME and FCOMMENT early.
+    let has_nul = |field: Option<&[u8]>| field.is_some_and(|bytes| bytes.contains(&0));
+    if (flags.fextra && extra.is_some_and(|bytes| bytes.len() > usize::from(u16::MAX)))
+        || (flags.fname && has_nul(name))
+        || (flags.fcomment && has_nul(comment))
+    {
+        return Err(Error::InvalidField);
+    }
     let mut header = BitWriter::new();
     let destination = w;
     let w = &mut header;
@@ -227,6 +240,7 @@ pub fn write_gzip_header(
     if flags.fhcrc {
         destination.write_bits(Crc32::compute(&bytes) & 0xffff, 16);
     }
+    Ok(())
 }
 
 /// Read gzip trailer (RFC 1952 §2.2): CRC32 + ISIZE.
@@ -367,10 +381,10 @@ fn decode_members(
         r.align_to_byte();
         let (expected_crc, expected_size) = read_gzip_trailer(&mut r)?;
         if crc32(member) != expected_crc {
-            return Err(Error::InvalidHuffmanTree);
+            return Err(Error::InvalidChecksum);
         }
         if member.len() as u32 != expected_size {
-            return Err(Error::InvalidStoredLength);
+            return Err(Error::InvalidSize);
         }
         offset += r.bit_pos() / 8;
         if out.is_empty() {
@@ -388,16 +402,16 @@ fn decode_members(
 
 /// Compress data into a gzip stream.
 pub fn gzip(input: &[u8], _limit: usize) -> Result<Vec<u8>, Error> {
-    Ok(frame_gzip(input, &deflate(input)))
+    frame_gzip(input, &deflate(input))
 }
 
 /// Compress data into gzip using stored DEFLATE blocks only.
 /// As with `gzip`, `limit` is retained for API symmetry, not compression limits.
 pub fn gzip_stored(input: &[u8], _limit: usize) -> Result<Vec<u8>, Error> {
-    Ok(frame_gzip(input, &crate::deflate_stored(input)))
+    frame_gzip(input, &crate::deflate_stored(input))
 }
 
-fn frame_gzip(input: &[u8], deflate_data: &[u8]) -> Vec<u8> {
+fn frame_gzip(input: &[u8], deflate_data: &[u8]) -> Result<Vec<u8>, Error> {
     let mut w = BitWriter::new();
 
     // Write gzip header (minimal: no optional fields)
@@ -408,7 +422,7 @@ fn frame_gzip(input: &[u8], deflate_data: &[u8]) -> Vec<u8> {
         fname: false,
         fcomment: false,
     };
-    write_gzip_header(&mut w, flags, 0, 0, 255, None, None, None);
+    write_gzip_header(&mut w, flags, 0, 0, 255, None, None, None)?;
 
     // Write DEFLATE data
     for &b in deflate_data {
@@ -424,7 +438,7 @@ fn frame_gzip(input: &[u8], deflate_data: &[u8]) -> Vec<u8> {
     // Write trailer
     write_gzip_trailer(&mut w, crc32, isize);
 
-    w.finish()
+    Ok(w.finish())
 }
 
 #[cfg(test)]
@@ -465,7 +479,8 @@ mod tests {
                         Some(&extra),
                         Some(&name),
                         Some(&comment),
-                    );
+                    )
+                    .unwrap();
                     let input = writer.finish();
                     for end in 0..=input.len() {
                         compare_header_skip(&input[..end], offset as usize);
@@ -504,7 +519,8 @@ mod tests {
             Some(&extra),
             Some(&name),
             Some(&name),
-        );
+        )
+        .unwrap();
         let input = writer.finish();
         for end in [
             0,

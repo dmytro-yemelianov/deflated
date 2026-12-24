@@ -15,10 +15,11 @@ use std::io::{self, BufRead, Write};
 
 const USAGE: &str = "\
 usage: vdeflate -d [--limit N] < INPUT > OUTPUT   decompress raw DEFLATE
-       vdeflate -c             < INPUT > OUTPUT   compress (LZ77 + fixed Huffman)
+       vdeflate -c             < INPUT > OUTPUT   compress (LZ77 + Huffman)
        vdeflate -c --stored    < INPUT > OUTPUT   compress (stored blocks only)
        vdeflate -zd [--limit N] < INPUT > OUTPUT  decompress gzip (RFC 1952)
        vdeflate -zc [--stored] < INPUT > OUTPUT   compress gzip (RFC 1952)
+       vdeflate --help                            print this help
 
 Raw RFC 1951 streams only: no gzip or zip framing (without -z).
 With -z: gzip (RFC 1952) framing.
@@ -40,6 +41,11 @@ fn err_name(e: Error) -> &'static str {
         Error::InvalidDistance => "invalidDistance",
         Error::InvalidLength => "invalidLength",
         Error::OutputLimitExceeded => "outputLimitExceeded",
+        Error::InvalidHeader => "invalidHeader",
+        Error::InvalidChecksum => "invalidChecksum",
+        Error::InvalidSize => "invalidSize",
+        Error::InvalidField => "invalidField",
+        _ => "unknownError",
     }
 }
 
@@ -267,6 +273,16 @@ fn main() {
         return;
     }
 
+    // Settle the mode before reading stdin, which would block on a terminal.
+    if matches!(mode, Some("--help" | "-h")) {
+        print!("{USAGE}");
+        return;
+    }
+    if !matches!(mode, Some("-d" | "-c" | "-zd" | "-zc")) {
+        eprint!("{USAGE}");
+        std::process::exit(2);
+    }
+
     let mut limit = deflate_core::DEFAULT_LIMIT;
     let mut stored = false;
     let mut i = 1;
@@ -308,10 +324,7 @@ fn main() {
         Some("-zd") => gunzip(&input, limit).map_err(err_name),
         Some("-zc") if stored => gzip_stored(&input, limit).map_err(err_name),
         Some("-zc") => gzip(&input, limit).map_err(err_name),
-        _ => {
-            eprint!("{USAGE}");
-            std::process::exit(2);
-        }
+        _ => unreachable!("mode was checked above"),
     };
 
     match result {

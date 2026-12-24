@@ -79,7 +79,7 @@ fn corrupted_crc_is_rejected_with_the_core_checksum_error() {
     packet[n - 8] ^= 0x80;
     assert_eq!(
         deflate_accel::gunzip(&packet, usize::MAX),
-        Err(Error::InvalidHuffmanTree)
+        Err(Error::InvalidChecksum)
     );
 }
 
