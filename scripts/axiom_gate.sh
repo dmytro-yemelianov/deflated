@@ -13,7 +13,17 @@ else
     exit "$status"
 fi
 
-if grep -qE 'sorryAx|ofReduceBool' "$log"; then
-    echo "a headline theorem depends on sorryAx or ofReduceBool" >&2
+# Allow only Lean's standard axioms, so sorryAx, compiler trust and any
+# project-defined axiom all fail. Long lists may wrap: join lines first.
+if ! grep -q 'axioms' "$log"; then
+    echo "axiom checker reported no theorems" >&2
+    exit 1
+fi
+bad=$(tr '\n' ' ' <"$log" | grep -oE 'axioms: \[[^]]*' | sed 's/^axioms: \[//' |
+    tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' |
+    grep -vxE 'propext|Classical\.choice|Quot\.sound' | sort -u)
+if [ -n "$bad" ]; then
+    echo "a headline theorem depends on a nonstandard axiom:" >&2
+    printf '%s\n' "$bad" >&2
     exit 1
 fi
