@@ -5,38 +5,30 @@ single-entry ZIP framing in Rust. The portable core has zero runtime
 dependencies; an optional accelerated crate supplies optimized backends. An
 executable Lean 4 model describes the core semantics.
 
-**Status: active library development (2026-10-14).** Work has resumed with
-whole-buffer DEFLATE/GZIP decompression and a usable Rust API as the first
-priority. Direct performance references are zlib-ng and libdeflate. See the
-[library plan and measurement boundary](docs/library-roadmap.md) and the
-[crate usage guide](crates/deflate-core/README.md). The
-[reusable decoder report](docs/library-decode-v5-report.md) covers `Decompressor`,
-its checks, and fair state/output reuse comparisons on pinned real files.
-The [native source/AST audit](docs/native-decode-audit.md) identifies copy,
-bit-buffer and checksum costs using the compiled ARM paths and profiles.
-The [v6 implementation](docs/library-decode-v6-report.md) adds bounded batches,
-packed decode tables and faster portable CRC. The
-[v7 report](docs/library-decode-v7-report.md) measures next-action lookahead and
-short copies. The [v8 report](docs/library-decode-v8-report.md) combines
-native-style action entries, literal grouping and bit-buffer refill. The
-[v9 report](docs/library-decode-v9-report.md) reduces match-copy checks and
-separates small-distance copies: another 4% raw and 3.4% gzip on the six-file
-arm64 development pool. Raw decoding exceeds the pinned zlib-ng build by about
-11%; libdeflate remains about 37% faster raw. Native gzip decoding remains ahead,
-and individual packets and tiny gzip calls can regress.
-The latest [v10 report](docs/library-decode-v10-report.md) removes discarded
-gzip header metadata and unnecessary header CRC work: short gzip latency falls
-about 28–35%, with larger gains on optional headers. Large-buffer throughput
-does not improve; paired raw results regress about 1%. The subsequent
-[runtime profile](docs/library-decode-v10-profile.md) identifies substantial
-per-call timer overhead in tiny-input timings; those are instrumented-worker
-results pending batched-clock remeasurement.
-The [v11 checksum backend report](docs/library-decode-v11-crc-accelerator.md)
-adds an optional `deflate-accel` crate backed by `crc32fast`. It preserves the
-portable core and improves reused GZIP throughput by 24.5% in a four-file
-diagnostic; the measured pool beats zlib-ng and remains behind libdeflate.
-A competitive release is a
-target, not an established claim across workloads or architectures.
+**Status: experimental library; decoder micro-optimization campaign closed
+(2026-10-25).** Retained runtime source is v22 (`729027f`). The 0.1 API is
+provisional, package/external-consumer checks pass, and nothing is published.
+
+The [development audit](docs/library-development-audit.md) closes the open-ended
+experiment loop and records the retained changes, rejected candidates and costs.
+Five studies after v22 added no runtime change. V27's private decoder copy stays
+archived; its roughly 4% x86 development signal does not justify integration
+and further qualification work in the current scope.
+
+The [v22 development result](docs/library-decode-v22-report.md) improves real raw
+paired medians by 6.86% on x86 and 1.10% on ARM against v18, with known tiny-gzip
+latency and linked-size costs. Current v22 has no independent speed qualification.
+The earlier [v18 independent evaluation](docs/library-decode-v18-independent.md)
+qualifies seven of 64 declared cells, all on ARM; those results belong to its
+frozen implementation and corpus. No general competitive-speed claim follows.
+
+The [roadmap](docs/library-roadmap.md) has one next priority: one bounded
+qualification of unchanged v22 for ARM small raw decoding, ending in a verdict
+without automatically starting more tuning. No new evaluation was run for this
+audit. See the [core usage guide](crates/deflate-core/README.md) and
+[optional accelerator guide](crates/deflate-accel/README.md) for the APIs.
+Experiment chronology and reproduction links remain in the
+[historical roadmap](docs/library-roadmap-history.md).
 
 The earlier compression research remains closed and its immutable evidence is
 retained. The [historical handover](docs/handover.md) and
@@ -51,7 +43,7 @@ of the new library work.
   with no `sorry`, no `admit` and no `native_decide`.
 - `oracles/` — a differential harness running `deflate-core`, the Lean model,
   and `zlib` over the same corpus, with optional `lean-zip` advisories.
-- `fuzz/` — six core `cargo-fuzz` targets and two experimental DSC1 targets;
+- `fuzz/` — decoder, reuse, framing and experimental `cargo-fuzz` targets;
   see the [target descriptions](fuzz/README.md).
 
 **What is proved, and what is not.** The theorems are statements about the
@@ -127,10 +119,10 @@ extraction are library APIs in `deflate_core::zip`.
   testing only, and the length heuristic is unproved but checked, with a fixed
   fallback (ADR 0007). `lean-zip` is not installed here, so it contributes
   no differential result.
-- Decode speed varies by input: stored and repeating streams outperform
-  miniz_oxide on this machine, while text remains slower.
-  [docs/perf-report.md](docs/perf-report.md) has the
-  baseline, the profile, and the ranked candidates.
+- Current v22 has development improvements but lacks independent performance
+  qualification. Earlier v18 results leave x86, bulk and larger-gzip gaps;
+  the [audit](docs/library-development-audit.md) separates those historical
+  findings from claims supported for the current implementation.
 - ZIP supports one stored or DEFLATE entry on one disk, including standard
   data descriptors. ZIP64 and encryption are unsupported. Lean proves
   round trips for minimal single-member gzip and canonical single-entry
@@ -138,3 +130,8 @@ extraction are library APIs in `deflate_core::zip`.
   descriptors remain outside those framing models.
 - No refinement proof connects the Lean model and the Rust code. ADR 0003
   records the Charon/Aeneas spike result.
+
+## License
+
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.

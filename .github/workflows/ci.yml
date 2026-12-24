@@ -46,6 +46,32 @@ jobs:
           cargo test --workspace
           cargo test --workspace --all-features
           python3 scripts/test_library_bench.py
+          python3 scripts/test_v17_receipt.py
+          python3 scripts/test_library_release.py
+          python3 scripts/archive_library_release.py --check
+          python3 scripts/archive_v17_libdeflate_gap.py --check
+          python3 scripts/archive_library_development.py --check
+          python3 scripts/archive_v19_hotloop.py --check
+          python3 scripts/test_v19_receipt.py
+          python3 scripts/archive_v20_profile.py --check
+          python3 scripts/test_v20_profile.py
+          python3 scripts/archive_v21_output_reuse.py --check
+          python3 scripts/test_v21_output_reuse.py
+          python3 scripts/archive_v22_isolated_reuse.py --check
+          python3 scripts/test_v22_isolated_reuse.py
+          python3 scripts/archive_v23_fallthrough.py --check
+          python3 scripts/test_v23_fallthrough.py
+          python3 scripts/archive_v24_specialized_fallthrough.py --check
+          python3 scripts/test_v24_specialized_fallthrough.py
+          python3 scripts/archive_v25_same_executable.py --check
+          python3 scripts/test_library_v25.py
+          python3 scripts/archive_v26_legacy_batch.py --check
+          python3 scripts/test_v26_legacy_batch.py
+          python3 scripts/archive_v27_owned_raw.py --check
+          python3 scripts/test_v27_owned_raw.py
+          python3 scripts/archive_library_release.py --check --output scripts/reports/library-decode-v18-independent.json.gz
+          python3 scripts/test_library_holdout_checks.py
+          python3 scripts/check_library_packages.py --out target/library-package-check
           python3 scripts/tuning_report.py --check
           python3 scripts/test_encoder_tools.py
           python3 scripts/test_encoder_parse.py
@@ -60,7 +86,7 @@ jobs:
           python3 scripts/test_new_methods_b_screen.py
           python3 scripts/new_methods_b_publish.py --check
           python3 scripts/new_methods_reference_lock.py --check
-          python3 scripts/new_methods_decoder_lock.py --check
+          python3 scripts/audit_historical_decoder.py
           make research-check
           make research-defaults
           make research-policy-check
@@ -123,5 +149,8 @@ jobs:
       - name: Fuzz smoke (60s per target)
         run: |
           rustup toolchain install nightly --profile minimal
-          cargo +nightly install cargo-fuzz --locked
+          # Build the driver with stable: its locked rustix dependency uses
+          # compiler-internal attributes rejected by current nightly. Fuzzed
+          # code still runs under nightly for sanitizer instrumentation.
+          cargo +1.88.0 install cargo-fuzz --locked --version 0.13.1
           make fuzz

@@ -186,6 +186,71 @@ pub(crate) fn prepare(
     completeness: Completeness,
     symbols: &mut alloc::vec::Vec<u16>,
 ) -> Result<[u16; MAX_CODE_LEN + 1], Error> {
+    // DEFLATE alphabets are short. With at most u16::MAX lengths no count,
+    // offset or symbol index can overflow u16, so the passes below need no
+    // per-symbol checks; longer public inputs keep the checked version.
+    if lengths.len() > usize::from(u16::MAX) {
+        return prepare_general(lengths, completeness, symbols);
+    }
+    let mut counts = [0u16; MAX_CODE_LEN + 1];
+    let mut used = 0usize;
+    for &l in lengths {
+        let l = usize::from(l);
+        if l > MAX_CODE_LEN {
+            return Err(Error::InvalidHuffmanTree);
+        }
+        // Zero lengths skip the update: a run of them would otherwise form
+        // one store-to-load dependency chain on a single counter.
+        if l != 0 {
+            used += 1;
+            counts[l] = counts[l].wrapping_add(1);
+        }
+    }
+
+    // Kraft check, carried as the number of still-unassigned patterns.
+    // Going negative means over-subscribed; ending positive means
+    // incomplete. i32 cannot overflow here: the loop runs 15 times and
+    // each count is at most u16::MAX, including public non-DEFLATE inputs.
+    let mut left: i32 = 1;
+    for &count in &counts[1..=MAX_CODE_LEN] {
+        left <<= 1;
+        left -= i32::from(count);
+        if left < 0 {
+            return Err(Error::InvalidHuffmanTree);
+        }
+    }
+    if left > 0 {
+        // Incomplete.
+        match completeness {
+            Completeness::Complete => return Err(Error::InvalidHuffmanTree),
+            Completeness::AllowDegenerate if used <= 1 => {}
+            Completeness::AllowDegenerate => return Err(Error::InvalidHuffmanTree),
+        }
+    }
+
+    // Offsets, then symbols in (length, symbol) order.
+    let mut offs = [0u16; MAX_CODE_LEN + 1];
+    for l in 1..MAX_CODE_LEN {
+        offs[l + 1] = offs[l] + counts[l];
+    }
+    symbols.clear();
+    symbols.resize(used, 0);
+    for (sym, &l) in lengths.iter().enumerate() {
+        if l != 0 {
+            let slot = &mut offs[usize::from(l) & MAX_CODE_LEN];
+            symbols[usize::from(*slot)] = sym as u16;
+            *slot += 1;
+        }
+    }
+    Ok(counts)
+}
+
+#[cold]
+fn prepare_general(
+    lengths: &[u8],
+    completeness: Completeness,
+    symbols: &mut alloc::vec::Vec<u16>,
+) -> Result<[u16; MAX_CODE_LEN + 1], Error> {
     let mut counts = [0u16; MAX_CODE_LEN + 1];
     let mut used = 0usize;
     for &l in lengths {
@@ -415,6 +480,53 @@ mod reuse_tests {
             );
             assert_eq!(table.fast_table().as_ptr(), fast);
             assert_eq!(table.symbols.as_ptr(), symbols);
+        }
+    }
+}
+
+#[cfg(test)]
+mod prepare_tests {
+    use super::*;
+
+    #[test]
+    fn unchecked_prepare_matches_checked_version() {
+        let mut seed = 0x1951_2026_0000_0001u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let mut fast = alloc::vec::Vec::new();
+        let mut checked = alloc::vec::Vec::new();
+        for case in 0..20_000 {
+            let len = next() as usize % 320;
+            // Mostly valid code lengths, sometimes zeros and out-of-range values.
+            let max = [2, 8, 15, 16, 255][case % 5];
+            let lengths: alloc::vec::Vec<u8> = (0..len)
+                .map(|_| match next() % 8 {
+                    0 => 0,
+                    _ => (next() % (max + 1)) as u8,
+                })
+                .collect();
+            for completeness in [Completeness::Complete, Completeness::AllowDegenerate] {
+                let a = prepare(&lengths, completeness, &mut fast);
+                let b = prepare_general(&lengths, completeness, &mut checked);
+                assert_eq!(a, b, "{lengths:?}");
+                if a.is_ok() {
+                    assert_eq!(fast, checked, "{lengths:?}");
+                }
+            }
+        }
+        // Complete and degenerate codes from the shared generator.
+        for seed in 1..=64 {
+            let lengths = crate::decode_table::tests::random_complete_lengths(seed, 286);
+            let a = prepare(&lengths, Completeness::Complete, &mut fast);
+            assert_eq!(
+                a,
+                prepare_general(&lengths, Completeness::Complete, &mut checked)
+            );
+            assert_eq!(fast, checked);
         }
     }
 }

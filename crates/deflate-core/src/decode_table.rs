@@ -6,15 +6,32 @@ use crate::huffman::{Completeness, MAX_CODE_LEN, prepare};
 use crate::lz77::{DIST_BASE, DIST_EXTRA, LENGTH_BASE, LENGTH_EXTRA};
 use alloc::{borrow::Cow, boxed::Box, vec::Vec};
 
-// [value:16 | end:1 | literal:1 | index:5 | code bits:4 | total bits:5].
+// [value:15 | end:1 | literal:1 | index:5 | code bits:4 | 0 | total bits:5].
 // Total bits include the extra length/distance bits, putting the next table
-// lookup on a shorter dependency chain. Zero is a miss or reserved symbol.
-pub(crate) const LITERAL: u32 = 1 << 14;
-pub(crate) const END: u32 = 1 << 15;
+// lookup on a shorter dependency chain. Bit 5 is always clear, so a 64-bit
+// shift by the whole entry consumes exactly the total bits (shifts use the
+// low six bits). Zero is a miss or reserved symbol.
+pub(crate) const VALUE_SHIFT: u32 = 17;
+pub(crate) const LITERAL: u32 = 1 << 15;
+pub(crate) const END: u32 = 1 << 16;
+const INDEX_SHIFT: u32 = 10;
+const CODE_SHIFT: u32 = 6;
 // A root entry for codes longer than the root width: END with index 31, which
 // no end-of-block action carries. Value is the subtable offset, code bits the
 // root width and total bits the subtable width. Checked only after END.
-const SUBTABLE: u32 = END | 31 << 9;
+const SUBTABLE: u32 = END | 31 << INDEX_SHIFT;
+
+/// Code bits of an entry, excluding extra bits.
+#[inline(always)]
+pub(crate) fn code_bits(entry: u32) -> u32 {
+    (entry >> CODE_SHIFT) & 15
+}
+
+/// Literal byte, match base or subtable offset.
+#[inline(always)]
+pub(crate) fn value(entry: u32) -> u32 {
+    entry >> VALUE_SHIFT
+}
 
 #[inline(always)]
 pub(crate) fn is_subtable(entry: u32) -> bool {
@@ -42,12 +59,48 @@ pub(crate) const fn action(symbol: u16, bits: u32, distance: bool) -> u32 {
     } else {
         return 0;
     };
-    (base as u32) << 16 | flags | (index as u32) << 9 | bits << 5 | (bits + extra as u32)
+    (base as u32) << VALUE_SHIFT
+        | flags
+        | (index as u32) << INDEX_SHIFT
+        | bits << CODE_SHIFT
+        | (bits + extra as u32)
+}
+
+// `action(symbol, 0, distance)` for every symbol a table can index; zero
+// past the alphabet. Code bits are added per slot by `with_code_bits`.
+const fn actions(distance: bool) -> [u32; 512] {
+    let mut table = [0; 512];
+    let mut symbol = 0;
+    while symbol < 512 {
+        table[symbol] = action(symbol as u16, 0, distance);
+        symbol += 1;
+    }
+    table
+}
+
+static LIT_ACTIONS: [u32; 512] = actions(false);
+static DIST_ACTIONS: [u32; 512] = actions(true);
+
+/// Equals `action(symbol, bits, distance)`: the code-bit and total-bit
+/// fields of a zero-bit action are zero and have room for `bits`.
+#[inline(always)]
+fn with_code_bits(symbol: u16, bits: u32, distance: bool) -> u32 {
+    let table = if distance {
+        &DIST_ACTIONS
+    } else {
+        &LIT_ACTIONS
+    };
+    let base = table.get(usize::from(symbol)).copied().unwrap_or(0);
+    if base == 0 {
+        0
+    } else {
+        base + (bits << CODE_SHIFT | bits)
+    }
 }
 
 #[inline(always)]
 pub(crate) fn match_value(entry: u32, word: u64) -> usize {
-    (entry >> 16) as usize + ((word & ((1 << (entry & 31)) - 1)) >> ((entry >> 5) & 15)) as usize
+    value(entry) as usize + ((word & ((1 << (entry & 31)) - 1)) >> code_bits(entry)) as usize
 }
 
 pub(crate) trait TokenTable {
@@ -135,21 +188,25 @@ impl<const N: usize, const DISTANCE: bool, const SUB: bool> PackedTable<N, DISTA
         let mut first = 0u32;
         let mut index = 0;
         for bits in 1..=Self::BITS {
-            let count = self.counts[bits as usize];
-            for i in 0..count {
-                let symbol = self.symbols[index + usize::from(i)];
-                let slot = (first + u32::from(i)).reverse_bits() >> (32 - bits);
-                fast[slot as usize] = action(symbol, bits, DISTANCE);
+            let count = usize::from(self.counts[bits as usize]);
+            for (i, &symbol) in self.symbols[index..][..count].iter().enumerate() {
+                let slot = (first + i as u32).reverse_bits() >> (32 - bits);
+                fast[slot as usize & (N - 1)] = with_code_bits(symbol, bits, DISTANCE);
             }
-            index += usize::from(count);
-            first = (first + u32::from(count)) << 1;
+            index += count;
+            first = (first + count as u32) << 1;
             if bits < Self::BITS {
                 let filled = 1 << bits;
                 fast.copy_within(..filled, filled);
             }
         }
         self.sub.clear();
-        if !SUB {
+        // Most small blocks have no code longer than the root.
+        if !SUB
+            || self.counts[Self::BITS as usize + 1..]
+                .iter()
+                .all(|&count| count == 0)
+        {
             return;
         }
         // Canonical codes sharing their first BITS bits are contiguous and
@@ -177,11 +234,12 @@ impl<const N: usize, const DISTANCE: bool, const SUB: bool> PackedTable<N, DISTA
                     base = self.sub.len();
                     self.sub.resize(base + (1 << width), 0);
                     let slot = (prefix as u32).reverse_bits() >> (32 - root);
-                    fast[slot as usize] = (base as u32) << 16 | SUBTABLE | root << 5 | width;
+                    fast[slot as usize] =
+                        (base as u32) << VALUE_SHIFT | SUBTABLE | root << CODE_SHIFT | width;
                 }
                 let rest = bits - root;
                 let symbol = self.symbols[index + usize::from(i)];
-                let entry = action(symbol, bits, DISTANCE);
+                let entry = with_code_bits(symbol, bits, DISTANCE);
                 let mut slot = ((c & ((1 << rest) - 1)).reverse_bits() >> (32 - rest)) as usize;
                 while slot < 1 << width {
                     self.sub[base + slot] = entry;
@@ -206,7 +264,7 @@ impl<const N: usize, const DISTANCE: bool, const SUB: bool> TokenTable
     #[inline]
     fn resolve(&self, entry: u32, word: u64) -> u32 {
         let index = (word >> Self::BITS) & ((1 << (entry & 31)) - 1);
-        let index = (entry >> 16) as usize + index as usize;
+        let index = value(entry) as usize + index as usize;
         self.sub.get(index).copied().unwrap_or(0)
     }
     #[inline]
@@ -214,13 +272,13 @@ impl<const N: usize, const DISTANCE: bool, const SUB: bool> TokenTable
         if let Ok(word) = reader.peek_bits(Self::BITS) {
             let entry = self.lookup(u64::from(word));
             if entry != 0 && !(SUB && is_subtable(entry)) {
-                reader.skip_bits(((entry >> 5) & 15) as usize);
+                reader.skip_bits(code_bits(entry) as usize);
                 return Ok(if entry & LITERAL != 0 {
-                    (entry >> 16) as u16
+                    value(entry) as u16
                 } else if entry & END != 0 {
                     256
                 } else {
-                    ((entry >> 9) & 31) as u16 + if DISTANCE { 0 } else { 257 }
+                    ((entry >> INDEX_SHIFT) & 31) as u16 + if DISTANCE { 0 } else { 257 }
                 });
             }
         }
@@ -298,7 +356,8 @@ pub(crate) mod tests {
                     let symbol = index as u16 + if distance { 0 } else { 257 };
                     let entry = action(symbol, bits, distance);
                     assert_eq!(entry & 31, bits + u32::from(extra_bits));
-                    assert_eq!((entry >> 5) & 15, bits);
+                    assert_eq!(code_bits(entry), bits);
+                    assert_eq!(entry & 32, 0);
                     for extra in 0..1u64 << extra_bits {
                         // Code bits and following-token bits must not enter
                         // the match value. Expected values use the RFC arrays.

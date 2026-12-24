@@ -124,6 +124,58 @@ pub(crate) fn decode_reusing(
     }
 }
 
+// Keep initialized storage handling out of the shared fresh/gzip/BMI2 loop.
+#[inline(never)]
+fn decode_initialized(
+    tables: &mut crate::block::DynamicTables,
+    r: &mut BitReader<'_>,
+    out: &mut Vec<u8>,
+    limit: usize,
+) -> Result<(), Error> {
+    // Initialized bytes may survive a previous raw call. Only this cursor
+    // counts as history; old bytes are writable storage, never a dictionary.
+    let mut produced = 0;
+    let result = (|| loop {
+        let header = read_block_header(r)?;
+        match header.btype {
+            BlockType::Stored => {
+                out.truncate(produced);
+                let budget = limit.saturating_sub(produced);
+                let result = read_stored(r, out, budget);
+                produced = out.len();
+                result?;
+            }
+            BlockType::Fixed if r.byte_window().len() < 64 => {
+                // Avoid batch/table-action setup for tiny fixed blocks.
+                // This is the existing compact symbol decoder, with the
+                // same cursor, suffix and error behavior as the bulk path.
+                let lit = crate::huffman::fixed_litlen();
+                let dst = crate::huffman::fixed_dist();
+                out.truncate(produced);
+                let result = decode_huff_block(&lit, &dst, r, out, limit);
+                produced = out.len();
+                result?;
+            }
+            btype => {
+                // One call site keeps a single inlined copy of the bulk loop.
+                let fixed;
+                let (lit, dist) = if btype == BlockType::Fixed {
+                    fixed = fixed_tables();
+                    (&fixed.0, &fixed.1)
+                } else {
+                    tables.read(r)?
+                };
+                crate::block::decode_tokens_initialized(lit, dist, r, out, &mut produced, limit)?;
+            }
+        }
+        if header.is_final {
+            return Ok(());
+        }
+    })();
+    out.truncate(produced);
+    result
+}
+
 /// Whole-buffer DEFLATE/gzip decoder with reusable working allocations.
 ///
 /// Tables are allocated lazily for dynamic blocks (about 20 KiB retained after
@@ -171,6 +223,19 @@ impl Decompressor {
         out: &mut Vec<u8>,
         limit: usize,
     ) -> Result<InflateResult, Error> {
+        // A full previous batch can supply writable initialized storage.
+        // Its bytes are never history for the new stream.
+        if out.len() >= 8192 && limit >= 8192 && input.len() >= 64 {
+            let mut reader = BitReader::new(input);
+            if let Err(error) = decode_initialized(&mut self.tables, &mut reader, out, limit) {
+                out.clear();
+                return Err(error);
+            }
+            return Ok(InflateResult {
+                bytes_consumed: reader.bit_pos().div_ceil(8),
+                bytes_written: out.len(),
+            });
+        }
         out.clear();
         let mut reader = BitReader::new(input);
         if let Err(error) = decode_reusing(&mut self.tables, &mut reader, out, limit) {

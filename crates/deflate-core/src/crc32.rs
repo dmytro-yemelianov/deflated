@@ -3,8 +3,9 @@
 //! `spec/Deflate/CRC32.lean` computes the same reflected checksum bit by bit.
 //! Rust correspondence is tested, not proved; no collision-freedom claim is made.
 //!
-//! Portable slicing-by-sixteen implementation. Tables are computed at compile
-//! time. The byte-at-a-time tail also handles short incremental updates.
+//! Portable implementation: five interleaved eight-byte lanes ("braiding", as
+//! in zlib) for long inputs, slicing-by-sixteen below two braid blocks and a
+//! byte-at-a-time tail. Tables are computed at compile time.
 
 /// CRC32 polynomial (reflected): 0xEDB88320.
 const POLY: u32 = 0xEDB88320;
@@ -12,13 +13,32 @@ const POLY: u32 = 0xEDB88320;
 /// Precomputed CRC32 table (256 entries).
 const CRC32_TABLE: [u32; 256] = make_crc32_table();
 
-const CRC32_SLICES: [[u32; 256]; 16] = make_crc32_slices();
+// CRC32_SLICES[k][b]: byte b fed into a zero register, then k zero bytes.
+const CRC32_SLICES: [[u32; 256]; 16] = make_crc32_slices::<16>(0);
 
-const fn make_crc32_slices() -> [[u32; 256]; 16] {
-    let mut tables = [[0; 256]; 16];
-    tables[0] = CRC32_TABLE;
+// Braid lanes, word size and block size in bytes.
+const LANES: usize = 5;
+const BLOCK: usize = LANES * 8;
+
+// BRAID[k][b]: byte b at position k of a lane word, advanced past the rest of
+// that word and the other lanes' words: 7 - k + (LANES - 1) * 8 zero bytes.
+const BRAID: [[u32; 256]; 8] = make_crc32_slices::<8>((LANES - 1) * 8);
+
+const fn make_crc32_slices<const K: usize>(skip: usize) -> [[u32; 256]; K] {
+    let mut tables = [[0; 256]; K];
+    let mut byte = 0;
+    while byte < 256 {
+        let mut crc = CRC32_TABLE[byte];
+        let mut i = 0;
+        while i < skip {
+            crc = CRC32_TABLE[(crc & 255) as usize] ^ (crc >> 8);
+            i += 1;
+        }
+        tables[0][byte] = crc;
+        byte += 1;
+    }
     let mut slice = 1;
-    while slice < 16 {
+    while slice < K {
         let mut byte = 0;
         while byte < 256 {
             let crc = tables[slice - 1][byte];
@@ -51,10 +71,57 @@ const fn make_crc32_table() -> [u32; 256] {
     table
 }
 
+// Feed one little-endian eight-byte word into the register `0`.
+#[inline(always)]
+fn word(x: u64, tables: &[[u32; 256]; 8]) -> u32 {
+    tables[7][(x & 255) as usize]
+        ^ tables[6][((x >> 8) & 255) as usize]
+        ^ tables[5][((x >> 16) & 255) as usize]
+        ^ tables[4][((x >> 24) & 255) as usize]
+        ^ tables[3][((x >> 32) & 255) as usize]
+        ^ tables[2][((x >> 40) & 255) as usize]
+        ^ tables[1][((x >> 48) & 255) as usize]
+        ^ tables[0][(x >> 56) as usize]
+}
+
+#[inline(always)]
+fn lane_words(block: &[u8; BLOCK]) -> [u64; LANES] {
+    core::array::from_fn(|j| u64::from_le_bytes(*block[j * 8..].first_chunk::<8>().unwrap()))
+}
+
 // Keep the large checksum loop out of framing callers: its registers and
 // table setup need not burden empty/tiny gzip members or short updates.
 #[inline(never)]
-fn update_slices(mut crc: u32, data: &[u8]) -> u32 {
+fn update_slices(crc: u32, data: &[u8]) -> u32 {
+    if data.len() < 2 * BLOCK {
+        return update_sixteen(crc, data);
+    }
+    // CRC is linear: each lane carries its own register, advanced past the
+    // other lanes' words, so the lanes form independent dependency chains.
+    // Lane 0 starts with the incoming register, which applies at byte 0.
+    let (blocks, rest) = data.as_chunks::<BLOCK>();
+    let (last, blocks) = blocks.split_last().unwrap();
+    let mut lanes = [0u32; LANES];
+    lanes[0] = crc;
+    for block in blocks {
+        let words = lane_words(block);
+        for j in 0..LANES {
+            lanes[j] = word(words[j] ^ u64::from(lanes[j]), &BRAID);
+        }
+    }
+    // Recombine sequentially through the last block: each lane's register
+    // applies at the position of its word there.
+    let words = lane_words(last);
+    let eight = CRC32_SLICES[..8].first_chunk::<8>().unwrap();
+    let mut crc = 0;
+    for j in 0..LANES {
+        crc = word(words[j] ^ u64::from(lanes[j] ^ crc), eight);
+    }
+    update_sixteen(crc, rest)
+}
+
+#[inline(always)]
+fn update_sixteen(mut crc: u32, data: &[u8]) -> u32 {
     let mut chunks = data.chunks_exact(16);
     for bytes in &mut chunks {
         let low = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) ^ crc;

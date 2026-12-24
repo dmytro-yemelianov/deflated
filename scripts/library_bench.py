@@ -119,8 +119,28 @@ def summarize(rows):
 
 def verify_freeze(freeze, sources, binary_sha256):
     if (freeze["binary_sha256"] != binary_sha256 or not freeze["sources"]
-            or any(sources.get(path) != digest for path, digest in freeze["sources"].items())):
+            or freeze["sources"] != sources):
         raise ValueError("candidate differs from frozen source/binary")
+
+
+def source_snapshot():
+    tracked = run(["git", "-C", ROOT, "ls-files", "--cached", "--others", "--exclude-standard",
+                   "crates/deflate-core/src", "crates/deflate-accel/src",
+                   "crates/deflate-accel/examples"]).splitlines()
+    tracked += ["crates/deflate-core/examples/library_decode.rs", "crates/deflate-core/examples/library_decode_reuse.rs",
+                "scripts/library_bench.py", "crates/deflate-core/Cargo.toml", "crates/deflate-accel/Cargo.toml",
+                "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+    return {p: sha(ROOT / p) for p in tracked}
+
+
+def freeze(args):
+    receipt = {"binary": str(args.candidate.resolve()), "binary_sha256": sha(args.candidate),
+               "sources": source_snapshot(), "revision": run(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip(),
+               "rustc": run(["rustc", "-vV"])}
+    with args.out.open("x") as output:
+        json.dump(receipt, output, indent=2)
+        output.write("\n")
+    print(receipt["binary_sha256"])
 
 
 def measure(args):
@@ -141,18 +161,18 @@ def measure(args):
         methods.append(("baseline", args.baseline.resolve(), "core"))
     methods += [(codec, (args.workers / f"{codec}-decode").resolve(), codec)
                 for codec in ["zlib-ng", "libdeflate"]]
-    tracked = run(["git", "-C", ROOT, "ls-files", "--cached", "--others", "--exclude-standard",
-                   "crates/deflate-core/src", "crates/deflate-accel/src",
-                   "crates/deflate-accel/examples"]).splitlines()
-    tracked += ["crates/deflate-core/examples/library_decode.rs", "crates/deflate-core/examples/library_decode_reuse.rs", "scripts/library_bench.py",
-                "crates/deflate-core/Cargo.toml", "crates/deflate-accel/Cargo.toml",
-                "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
-    sources = {p: sha(ROOT / p) for p in tracked}
+    sources = source_snapshot()
     binaries = {name: {"binary": str(path), "sha256": sha(path), "bytes": path.stat().st_size} for name, path, _ in methods}
     candidate_freeze = None
     if args.candidate_freeze:
         candidate_freeze = json.loads(args.candidate_freeze.read_text())
         verify_freeze(candidate_freeze, sources, binaries["candidate"]["sha256"])
+    baseline_freeze = None
+    if args.baseline_freeze:
+        if not args.baseline:
+            raise ValueError("baseline-freeze needs a baseline worker")
+        baseline_freeze = json.loads(args.baseline_freeze.read_text())
+        verify_freeze(baseline_freeze, sources, binaries["baseline"]["sha256"])
     manifest = None if not args.corpus_manifest else json.loads(args.corpus_manifest.read_text())
     manifest_sha256 = None if not args.corpus_manifest else sha(args.corpus_manifest)
     native_build = json.loads((args.workers / "build.json").read_text())
@@ -241,7 +261,7 @@ def measure(args):
                     raise ValueError("timed decode failed validation")
                 rows.append({**packet, **sample, "method": method, "session": session})
         print(f"session {session + 1}/{args.sessions}: {len(rows)} rows", flush=True)
-    if sources != {p: sha(ROOT / p) for p in tracked}:
+    if sources != source_snapshot():
         raise ValueError("source changed during measurement")
     if args.corpus_manifest and sha(args.corpus_manifest) != manifest_sha256:
         raise ValueError("corpus manifest changed during measurement")
@@ -251,6 +271,7 @@ def measure(args):
     report = {"schema_version": 1, "study": args.study,
               "baseline_receipt": baseline_receipt,
               "candidate_freeze": candidate_freeze,
+              "baseline_freeze": baseline_freeze,
               "corpus_manifest": manifest, "corpus_manifest_sha256": manifest_sha256, "host": platform.platform(),
               "rustc": run(["rustc", "-vV"]), "revision": run(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip(),
               "source_sha256": sources,
@@ -279,6 +300,9 @@ def main():
     builder = commands.add_parser("build")
     builder.add_argument("--references", type=Path, required=True)
     builder.add_argument("--out", type=Path, required=True)
+    freezer = commands.add_parser("freeze")
+    freezer.add_argument("--candidate", type=Path, required=True)
+    freezer.add_argument("--out", type=Path, required=True)
     bench = commands.add_parser("measure")
     bench.add_argument("--workers", type=Path, required=True)
     bench.add_argument("--candidate", type=Path, help="defaults to library_decode or library_decode_reuse according to --reuse")
@@ -289,13 +313,14 @@ def main():
     bench.add_argument("--out", type=Path, required=True)
     bench.add_argument("--baseline-receipt", type=Path)
     bench.add_argument("--candidate-freeze", type=Path)
+    bench.add_argument("--baseline-freeze", type=Path)
     bench.add_argument("--study", default="library-decode-v1-diagnostic")
     bench.add_argument("--corpus-manifest", type=Path)
     bench.add_argument("--levels", type=int, choices=[1, 6, 9], nargs="+", default=[6])
     bench.add_argument("--sessions", type=int, default=3)
     bench.add_argument("--minimum-ns", type=int, default=20_000_000)
     args = parser.parse_args()
-    (build if args.command == "build" else measure)(args)
+    {"build": build, "freeze": freeze, "measure": measure}[args.command](args)
 
 
 if __name__ == "__main__":

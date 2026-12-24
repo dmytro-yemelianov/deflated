@@ -3,8 +3,12 @@
 Optional accelerated entry points layered over `deflate-core`. The core remains
 `no_std`, dependency-free, and `unsafe`-free. This crate currently uses
 `crc32fast` for GZIP payload CRC-32. On x86-64 CPUs with BMI1, BMI2, LZCNT and
-POPCNT it also runs the unchanged core decoder compiled with those
+POPCNT it also runs the shared safe core decoding loop compiled with those
 instructions; other CPUs and architectures use the ordinary build.
+
+The retained backend is v22. The later v27 private-decoder copy remains an
+archived diagnostic; the [development audit](../../docs/library-development-audit.md)
+closes that optimization campaign. The 0.1 packages are unpublished.
 
 ```rust
 use deflate_accel::Decompressor;
@@ -19,8 +23,13 @@ fn decompress(gzip_bytes: &[u8]) -> Result<Vec<u8>, deflate_accel::Error> {
 
 Use this crate when the target binary accepts the extra runtime dependency.
 Applications that need a dependency-free build can keep using `deflate-core`.
-Both paths validate GZIP member checksums and sizes; the adapter changes only
-the CRC-32 implementation.
+Both paths validate GZIP member checksums and sizes. The adapter changes the
+CRC-32 backend and the enabled CPU instructions, preserving decoding semantics.
+
+This 0.1 API is provisional. The evaluated platforms are macOS arm64 and Linux
+x86-64 with Rust 1.88. Keep using `deflate-core` on targets without the standard
+library; this optional crate uses standard-library CPU feature detection on
+x86-64.
 
 ## `unsafe` boundary
 

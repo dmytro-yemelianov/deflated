@@ -36,5 +36,22 @@ if run_gate 0 'axioms: [ofReduceBool]' >"$tmp/out" 2>&1; then
     echo "axiom gate accepted ofReduceBool" >&2
     exit 1
 fi
+if run_gate 0 'axioms: [propext, Deflate.customAxiom]' >"$tmp/out" 2>&1; then
+    echo "axiom gate accepted a project-defined axiom" >&2
+    exit 1
+fi
+if run_gate 0 'axioms: [propext,
+ Deflate.customAxiom]' >"$tmp/out" 2>&1; then
+    echo "axiom gate accepted a project-defined axiom on a wrapped line" >&2
+    exit 1
+fi
+if run_gate 0 'no theorem output' >"$tmp/out" 2>&1; then
+    echo "axiom gate accepted output without theorems" >&2
+    exit 1
+fi
+run_gate 0 'axioms: [propext,
+ Classical.choice,
+ Quot.sound]' >/dev/null
+run_gate 0 "'x' does not depend on any axioms" >/dev/null
 run_gate 0 'axioms: [propext, Quot.sound]' >/dev/null
 echo "axiom gate regression checks passed"

@@ -213,10 +213,11 @@ proof. See [the v5 report](library-decode-v5-report.md).
 
 ### Packed actions and initialized output batches
 
-Whole-buffer APIs now use private packed-action tables with 12/9/7-bit roots
+Whole-buffer APIs now use private packed-action tables with 11/9/7-bit roots
 for literal-length, distance and code-length alphabets. Entries encode the
 action type, base/literal value, symbol index, code length and total consumed
-bits (including extra bits). Misses retain the canonical
+bits (including extra bits). Longer literal/length codes use checked subtables.
+Misses retain the canonical
 walk, including partial consumption on malformed codes; they do not zero-pad
 input. Tests compare all root entries and error cursors against the public
 canonical API, including degenerate, long and reserved codes. This is not the
@@ -278,3 +279,115 @@ extra-field length, long strings and readers positioned past the end. The
 boundary to frame an empty DEFLATE payload, and compares header rejection
 before decoding. Optional gzip headers remain outside the Lean framing model;
 these are finite Rust correspondence checks, not a new refinement proof.
+
+### V17 packed actions, bounded preparation and braided CRC
+
+V17 changes the private action layout so bit 5 is clear and 64-bit wrapping
+shifts can consume an entire entry. Only the low six available-bit counter
+bits determine refill/cursor positions. Existing scalar correspondence tests
+cover exact consumption, errors, partial output, long codes and output limits;
+packed-action tests cover the entry fields and every extra-bit value. This
+representation is not the Lean table and is not covered by its table theorem.
+
+Huffman preparation specializes alphabets of at most `u16::MAX` lengths after
+checking length ranges and Kraft validity. Larger public inputs retain the
+general checked implementation. Random malformed alphabets and generated
+complete trees compare returned errors and ordered symbols with that reference.
+The finite comparison does not prove the specialized Rust implementation.
+
+The portable CRC now braids five eight-byte lanes for long inputs, retaining
+short-input slicing and byte tails. Tests compare against an independent
+bitwise implementation across alignments, braid boundaries and incremental
+updates. This is Rust evidence, not a new Lean CRC theorem or refinement proof.
+Full Lean differentials and bounded ARM/x86 fuzzing pass; the
+[v17 report](library-decode-v17-report.md) records scope and results.
+
+### V18 dynamic-header lookahead reuse
+
+The code-length parser retains at least fourteen real lookahead bits before
+using a packed symbol and its repeat extras. An eight-byte peek supplies a
+conservative 57 bits at every in-byte offset. Each code and extra field still
+commits separately; short input and lookup misses use the scalar reader.
+The cache is local to one header and does not survive errors or reuse calls.
+
+Exact result/cursor tests cover a maximum fourteen-bit repeat at the cache
+boundary, all bit offsets and byte truncations, alongside existing valid and
+random malformed headers. The 20,197 three-oracle streams, 1,654 framing checks,
+45,159,803 bounded ARM fuzz inputs across ten targets and 278,725 x86
+accelerator fuzz inputs pass. These remain finite Rust checks; no new Lean
+refinement theorem covers the cache. The [v18 report](library-decode-v18-report.md)
+separates training results from the new frozen independent evaluation.
+
+### V21 repeated output checks
+
+The [v21 initialized-storage attempts](library-decode-v21-report.md) fail their
+performance screen and are removed. Production source remains v18. Three
+retained public tests compare exact reusable results and output with a separate
+canonical growable driver over mixed blocks, long compressed input, stale
+storage, truncations, output limits and error/release/recovery sequences. The
+core and accelerator fuzz targets now retain caller output across invocations
+and compare with stateless core APIs. These extend finite regression coverage;
+they add no new Lean theorem or independent performance result.
+
+### V22 isolated portable raw driver
+
+The [v22 driver](library-decode-v22-report.md) keeps logical produced length
+separate from initialized output storage in a private portable raw path.
+The original driver/token loop still serves fresh, gzip and accelerator calls.
+The reusable raw dispatch requires old length and limit >=8192 and input
+length >=64; an accelerator raw call clears output before its inlined entry.
+There is no additional unsafe code, buffer, field, dependency or public API.
+
+The isolated token helper is compared with the canonical scalar decoder for
+exact result, bit position and partial prefix across poisoned storage, bit
+offsets, limits and truncations. A public boundary test adds 63/64/65-byte
+inputs and old-length/limit values around 8192 to the v21 sequence tests.
+Workspace, Rust/Lean/zlib, framing and bounded sanitizer checks remain finite
+evidence. The Lean model does not prove this new driver's refinement, and the
+development performance results do not extend v18's independent evaluation.
+
+### V23 rejected literal fall-through
+
+The [v23 transition change](library-decode-v23-report.md) passes finite scalar
+result/cursor/partial-prefix comparisons across literal-run and refill/output
+boundaries, but fails the cross-backend timing guard. Its new unit test stays
+in the archived patch. Production source and all five rebuilt workers on each
+host match the saved v22 baseline; the verification boundary above is unchanged.
+
+### V24 rejected const-policy specialization
+
+The [v24 candidate](library-decode-v24-report.md) compares both private batch
+policies with canonical result/cursor/prefix behavior, including stale storage.
+It fails the core timing guard and is removed with its candidate test. All
+production source and rebuilt workers match v22 again. Assembly-normalizer
+tests add evidence integrity only; they add no decoder theorem or new runtime.
+
+### V25 diagnostic-only source generation
+
+The [v25 probe](library-decode-v25-report.md) generates a separate crate from
+pinned baseline/v24 source. Both batch choices share one workspace/output and
+are compared with canonical result/cursor/partial-prefix behavior. The generated
+core retains its no_std/zero-dependency/forbid-unsafe boundary; the probe binary
+uses checked function-pointer calls for optional BMI features. These diagnostic
+sources are not part of production crates. Neither the same-executable results
+nor finite correspondence checks add a Lean theorem or release qualification.
+
+### V26 rejected dedicated helper
+
+The [v26 helper](library-decode-v26-report.md) preserves the original production
+prefix except a same-width call identifier and matches canonical state in finite
+tests. Its shared-core worker fails the performance guard, so the patch and new
+test remain archived. Production source and all rebuilt workers match v22 again;
+there is no new runtime or extension of the formal/independent evidence boundary.
+
+### V27 diagnostic-only accelerator ownership
+
+The [v27 generated copy](library-decode-v27-report.md) reuses public core reader,
+block and LZ77 helpers while privately snapshotting packed-table/raw-driver
+support. Both copied batch variants pass finite public result/output/limit/
+consumption comparisons, including stale storage, malformed inputs, release
+and interleaved gzip. The copied raw module forbids unsafe code. Core-only
+worker images are byte-identical; all ARM images and all restored baseline
+images also match. The generated backend is not retained in production.
+These source/image/evidence checks add no Lean theorem, proof of copied-code
+refinement, independent qualification or factorial proof of performance synergy.
