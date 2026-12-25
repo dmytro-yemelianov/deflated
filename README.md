@@ -9,8 +9,9 @@ executable Lean 4 model describes the core semantics.
 no new features, optimization or performance qualification are planned. The
 Lean proofs cover the model, not the Rust code, and verified DEFLATE already has
 stronger projects, such as [lean-zip](https://github.com/kim-em/lean-zip). The
-[roadmap](docs/library-roadmap.md) gives the reasons and the one condition for
-resuming. The decoder is v22 (`729027f`) with later API fixes. The 0.1 API is
+[roadmap](docs/library-roadmap.md) gives the reasons. Work resumes only if a
+specific user or one of the author's own projects needs the library, or to prove
+that the Rust decoder refines the Lean model. The decoder is v22 (`729027f`) with later API fixes. The 0.1 API is
 provisional and nothing is published.
 
 The [development audit](docs/library-development-audit.md) closes the open-ended

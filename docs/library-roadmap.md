@@ -15,12 +15,17 @@ or performance qualification are planned. Correctness fixes remain welcome.
 - Qualifying v22 would refine one narrow performance figure without changing
   either point.
 
-## Condition for resuming
+## Conditions for resuming
 
-Resume only to connect the Rust decoder to the model: translate the portable
-`deflate-core` decoder with Charon/Aeneas and prove refinement to `spec/Deflate/`.
-Start with a bounded probe that answers whether the decoder translates and what
-blocks it. The probe needs an explicit decision and is not scheduled.
+Either one is enough:
+
+1. **A real need.** A specific user, or one of the author's own projects, needs
+   this library. Scope the work to that need.
+2. **A proof about the Rust code.** Translate the portable `deflate-core` decoder
+   with Charon/Aeneas and prove refinement to `spec/Deflate/`.
+
+For the second, start with a bounded probe, as follows.
+It answers whether the decoder translates and what blocks it. It needs an explicit decision and is not scheduled.
 
 The [first attempt](adr/0003-rust-lean-bridge.md) did not answer this: Charon
 failed to build with the project's stable Rust 1.88, so no decoder code was ever
