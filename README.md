@@ -5,9 +5,13 @@ single-entry ZIP framing in Rust. The portable core has zero runtime
 dependencies; an optional accelerated crate supplies optimized backends. An
 executable Lean 4 model describes the core semantics.
 
-**Status: experimental library; decoder micro-optimization campaign closed
-(2026-10-25).** Retained runtime source is v22 (`729027f`). The 0.1 API is
-provisional, package/external-consumer checks pass, and nothing is published.
+**Status: frozen (2026-12-25).** The library works and stays available as is;
+no new features, optimization or performance qualification are planned. The
+Lean proofs cover the model, not the Rust code, and verified DEFLATE already has
+stronger projects, such as [lean-zip](https://github.com/kim-em/lean-zip). The
+[roadmap](docs/library-roadmap.md) gives the reasons and the one condition for
+resuming. The decoder is v22 (`729027f`) with later API fixes. The 0.1 API is
+provisional and nothing is published.
 
 The [development audit](docs/library-development-audit.md) closes the open-ended
 experiment loop and records the retained changes, rejected candidates and costs.
@@ -22,10 +26,8 @@ The earlier [v18 independent evaluation](docs/library-decode-v18-independent.md)
 qualifies seven of 64 declared cells, all on ARM; those results belong to its
 frozen implementation and corpus. No general competitive-speed claim follows.
 
-The [roadmap](docs/library-roadmap.md) has one next priority: one bounded
-qualification of unchanged v22 for ARM small raw decoding, ending in a verdict
-without automatically starting more tuning. No new evaluation was run for this
-audit. See the [core usage guide](crates/deflate-core/README.md) and
+The planned qualification of v22 for ARM small raw decoding is cancelled.
+See the [core usage guide](crates/deflate-core/README.md) and
 [optional accelerator guide](crates/deflate-accel/README.md) for the APIs.
 Experiment chronology and reproduction links remain in the
 [historical roadmap](docs/library-roadmap-history.md).

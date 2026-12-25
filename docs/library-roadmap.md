@@ -1,5 +1,33 @@
 # Library roadmap
 
+**2026-12-25: the project is frozen.** No new features, optimization campaigns
+or performance qualification are planned. Correctness fixes remain welcome.
+
+## Why
+
+- The proofs are about the Lean model. Only finite differential, reference and
+  fuzz testing connects the Rust code to it.
+- The niche is occupied. [lean-zip](https://github.com/kim-em/lean-zip) proves
+  the round trip for the Lean code it runs;
+  [gzip-verified](https://github.com/tjark/gzip-verified) does so for C code
+  extracted from GNU Gzip. For ordinary use, `miniz_oxide` and `zlib-rs` are
+  established.
+- Qualifying v22 would refine one narrow performance figure without changing
+  either point.
+
+## Condition for resuming
+
+Resume only to connect the Rust decoder to the model: translate the portable
+`deflate-core` decoder with Charon/Aeneas and prove refinement to `spec/Deflate/`.
+Start with a bounded probe that answers whether the decoder translates and what
+blocks it. The probe needs an explicit decision and is not scheduled.
+
+The [first attempt](adr/0003-rust-lean-bridge.md) did not answer this: Charon
+failed to build with the project's stable Rust 1.88, so no decoder code was ever
+translated. A new probe should use Charon's own pinned toolchain.
+
+## Earlier decision
+
 **2026-10-25: the decoder micro-optimization campaign is closed.** Retain v22
 (`729027f`) as the library baseline. V27 remains an archived diagnostic; its
 private decoder copy will not be integrated in the present scope.
@@ -26,7 +54,7 @@ The 0.1 API is provisional and packages are unpublished. The
 
 | Question | Status |
 |---|---|
-| Which decoder is retained? | V22. Decoder modules still match `729027f`; later API fixes change only `error.rs`, `gzip.rs` and `zip.rs`, so freeze `729027f` itself for its qualification |
+| Which decoder is retained? | V22. Decoder modules still match `729027f`; later API fixes change only `error.rs`, `gzip.rs` and `zip.rs` |
 | Is the API/package usable? | Whole-buffer and reusable APIs, package/external/no_std consumer checks pass; API remains provisional |
 | Is v22 faster? | Development real raw paired medians improve 6.86% x86 / 1.10% ARM against v18, with documented latency/size costs |
 | Is current v22 independently competitive? | Not evaluated on unused release data |
@@ -37,24 +65,12 @@ See the [v22 report](library-decode-v22-report.md) and the
 [v18 independent result](library-decode-v18-independent.md). Cross-study
 percentages cannot be combined into a general speed claim.
 
-## One next priority
+## Cancelled qualification
 
-**Complete one bounded qualification of unchanged v22 for arm64 small raw
-whole-buffer decoding.** Keep the existing small band (>=1 KiB, <64 KiB decoded)
-and report all four core/accelerator × fresh/reused cells. This target is a
-prospective hypothesis, selected before new data from nearby v18 evidence.
-
-Freeze source/builds and commit one new corpus lock and protocol before body
-acquisition. Preserve the existing both-reference confidence and worst-file
-rules; use the same compressed packets and fair allocation contexts. Declare
-the corpus/run budget before acquisition. No candidate changes or corpus
-substitution follow results. The [audit](library-development-audit.md#one-next-priority-and-its-stopping-rule)
-states the complete boundary.
-
-Stop after the verdict: record the evidence for exactly the qualifying cells,
-or record failure/inconclusive results and close the target. This does not
-publish packages and does not automatically start another tuning iteration.
-No new evaluation or benchmark bodies were acquired for the audit itself.
+The bounded qualification of v22 for arm64 small raw decoding, proposed in the
+[audit](library-development-audit.md#one-next-priority-and-its-stopping-rule), is
+cancelled by the freeze. No corpus was acquired and no evaluation was run, so
+v22 remains without independent performance qualification.
 
 ## Closed and deferred work
 
